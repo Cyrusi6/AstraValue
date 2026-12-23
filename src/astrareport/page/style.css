@@ -1,4 +1,4 @@
-/* 两个页面共用的样式。蓝绿色表示买入一侧，橙色表示卖出一侧。 */
+/* 所有页面共用的样式。蓝绿色表示买入一侧，橙色表示卖出一侧。 */
 :root { --ink: #1d2329; --soft: #636c75; --line: #dde3e6; --main: #225b72; --buy: #2a7f8e; --sell: #c0702a; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.7 "Microsoft YaHei", sans-serif; color: var(--ink); background: #f4f6f7; font-variant-numeric: tabular-nums; }
@@ -24,6 +24,24 @@ h1, h2, p { margin: 0; }
 .card .headline { margin: 4px 0 0; }
 .card .signal { font-weight: 700; margin: 4px 0 8px; }
 .card .warn { margin: 10px 0 0; }
+
+.rating.failed { background: var(--sell); }
+.rating.stopped { background: var(--soft); }
+.button { font: inherit; cursor: pointer; }
+.button.main { background: var(--main); color: #fff; }
+.button.main:hover { background: #1b495c; }
+.button:disabled { opacity: .6; cursor: default; }
+.ask { display: flex; gap: 10px; margin-bottom: 14px; }
+.ask input { flex: 1; font: inherit; padding: 7px 12px; border: 1px solid #b9c3c9; border-radius: 4px; background: #fff; color: var(--ink); }
+.ask input:focus-visible { outline: 2px solid var(--main); outline-offset: 1px; }
+#reply .warn { margin-bottom: 14px; display: flex; gap: 12px; align-items: center; }
+.job .head .soft { margin-left: auto; }
+.job .button { margin: 12px 10px 0 0; }
+.job .message { white-space: pre-wrap; margin-top: 10px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 12px 0 8px; }
+.steps li { font-size: 13px; padding: 2px 12px; border-radius: 3px; background: #eceff1; color: var(--soft); }
+.steps li.past { background: #d9e8ec; color: var(--main); }
+.steps li.now { background: var(--main); color: #fff; }
 
 .bar { position: relative; height: 6px; border-radius: 3px; background: #e3e8eb; margin: 38px 0 36px; }
 .bar i { position: absolute; top: 0; height: 6px; }

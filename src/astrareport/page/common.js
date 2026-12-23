@@ -1,11 +1,15 @@
 // 两个页面共用：取数据、写文字、画现价和买卖价位的位置。文字一律用 textContent 写入，不当网页代码执行。
 
-async function get(url) {
-  const reply = await fetch(url, { cache: "no-store" });
+async function get(url, options = {}) {
+  const reply = await fetch(url, { cache: "no-store", ...options });
   const data = await reply.json();
   if (!reply.ok) throw new Error(data.detail || "没有取到");
   return data;
 }
+
+// 发起、停止这类会改变东西的请求。带上自定义请求头，后端才认是自己的网页发的。
+const post = (url, body = {}) =>
+  get(url, { method: "POST", headers: { "Content-Type": "application/json", "X-AstraReport": "1" }, body: JSON.stringify(body) });
 
 function add(parent, tag, className, text) {
   const element = parent.appendChild(document.createElement(tag));

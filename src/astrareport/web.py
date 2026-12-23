@@ -1,6 +1,7 @@
 """本机网页：python -m astrareport.web
 
-只监听这台电脑（127.0.0.1），别的机器打不开。网页文件在 page/ 里，数据来自研报文件夹，股价每次打开时现查。
+只监听这台电脑（127.0.0.1），别的机器打不开。网页文件在 page/ 里，数据来自研报文件夹，股价每次打开时现查；
+写研报交给 job.py 在后台做。
 """
 from __future__ import annotations
 
@@ -12,20 +13,33 @@ import webbrowser
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import shelf
-from .company import Company
+from .company import Company, CompanyError, check_supported, find_company
 from .http import FetchError, Http
+from .job import JobError, Jobs
 from .market import fetch_live
 
 PAGE = Path(__file__).parent / "page"
 
 
-def create_app(root: Path, live=fetch_live) -> FastAPI:
+def own_page(x_astrareport: str = Header()) -> None:
+    """要求带上自定义的请求头：别的网站发不出来，就不能替用户发起或停掉任务。"""
+
+
+def lookup(root: Path, text: str) -> Company:
+    http = Http(root / "data" / "_搜索")
+    company = find_company(http, text)
+    check_supported(http, company)
+    return company
+
+
+def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=lookup) -> FastAPI:
+    jobs = jobs or Jobs(root)
     app = FastAPI(title="AstraReport", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])  # 不让别的网站借浏览器来读
     app.mount("/page", StaticFiles(directory=PAGE), name="page")
@@ -63,6 +77,33 @@ def create_app(root: Path, live=fetch_live) -> FastAPI:
         except (FetchError, ValueError, IndexError) as exc:
             raise HTTPException(502, f"现价没取到：{exc}") from exc
         return {x["code"]: now[x["code"]] | shelf.position(now[x["code"]]["price"], x["buy"], x["sell"]) for x in items if x["code"] in now}
+
+    @app.get("/api/job")
+    def job():
+        return jobs.state()
+
+    @app.post("/api/job", dependencies=[Depends(own_page)])
+    def write(company: str = Body(min_length=1), rewrite: bool = Body(False)):
+        """先确认是哪家公司，再在后台开始写。已经有研报的，要用户再确认一次。"""
+        try:
+            target = lookup(root, company)
+            old = next((x for x in shelf.reports(root) if x["code"] == target.code), None)
+            if old and not rewrite:
+                return {"confirm": f"{target.name}已经有一份 {old['date']} 的研报，重写会盖掉它。旧稿的正文和假设在 Git 里还能找到。"}
+            jobs.start(target)
+        except (CompanyError, FetchError, JobError) as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return jobs.state()
+
+    @app.post("/api/job/{action}", dependencies=[Depends(own_page)])
+    def act(action: str):
+        if action not in ("stop", "resume", "clear"):
+            raise HTTPException(404, "没有这个操作")
+        try:
+            getattr(jobs, action)()
+        except JobError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return jobs.state()
 
     @app.get("/files/{code}.{kind}")
     def files(code: str, kind: str):
