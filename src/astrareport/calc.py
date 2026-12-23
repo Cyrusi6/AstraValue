@@ -1,0 +1,112 @@
+"""读一份研报的假设文件，算出正文要用的每个数，并记下每个数的出处。
+
+假设文件（假设.toml）里有四种数：
+  [filing.名]  从年报中报摘的：写明页码和原文，代码到那一页核对，对不上就停下
+  [web.名]     公开报道里的：写明来源、日期、网址
+  [assume.名]  模型自己的假设：写明理由
+  [calc] 名    用算式算出来的：可以用上面的数、资料包、formulas.py 和 valuation.py 的全部公式
+估值方法就是算式怎么写，这里不做任何限定。
+"""
+from __future__ import annotations
+
+import inspect
+import json
+import re
+import statistics
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import formulas, valuation
+from .formulas import total
+
+UNITS = {"亿": (1e8, 1, "亿元"), "%": (0.01, 1, "%"), "倍": (1, 1, "倍"), "元": (1, 0, "元")}  # 除数, 小数位, 后缀
+
+
+class ReportError(ValueError):
+    """假设文件或正文写错了，要改稿子才能继续。"""
+
+
+@dataclass(frozen=True)
+class Number:
+    name: str
+    label: str
+    value: float
+    show: str
+    kind: str     # filing / web / assume / calc
+    source: str   # 出处、理由或算式
+    url: str = ""
+
+    def text(self, show: str = "") -> str:
+        return display(self.value, show or self.show)
+
+
+def display(value: float, show: str) -> str:
+    """show 写法：可选的 +（带正号）、可选的小数位、单位。例如 +1%、0亿、元、吨。"""
+    plus, digits, unit = re.fullmatch(r"(\+?)(\d?)(.*)", show).groups()
+    divisor, default, suffix = UNITS.get(unit, (1, 0, unit))
+    text = f"{value / divisor:{plus},.{digits or default}f}"
+    return re.sub(r"^[+-](?=[0.,]+$)", "", text) + suffix  # 不出现 -0.0
+
+
+def load(report_dir: Path, data_dir: Path) -> tuple[dict, dict[str, Number], dict]:
+    """返回（假设文件原文，{名: Number}，资料包）。"""
+    spec = tomllib.loads((report_dir / "假设.toml").read_text("utf-8"))
+    pack = json.loads((data_dir / "pack.json").read_text("utf-8"))
+    numbers: dict[str, Number] = {}
+
+    def add(name: str, item: dict, value: float, kind: str, source: str) -> None:
+        if name in numbers:
+            raise ReportError(f"{name} 重名")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ReportError(f"{name} 没有算出数字，得到的是 {value!r}")
+        numbers[name] = Number(name, item["label"], value, item["show"], kind, source, item.get("url", ""))
+
+    for name, item in spec.get("filing", {}).items():
+        add(name, item, _excerpt(name, item, data_dir), "filing", f"{item['file']}第 {item['page']} 页")
+    for name, item in spec.get("web", {}).items():
+        add(name, item, item["value"], "web", f"{item['source']}，{item['date']}")
+    for name, item in spec.get("assume", {}).items():
+        add(name, item, item["value"], "assume", item["why"])
+    for name, item in spec.get("calc", {}).items():
+        value = evaluate(item["expr"], tools(pack) | {n: x.value for n, x in numbers.items()}, name)
+        add(name, item, value, "calc", item["expr"])
+    return spec, numbers, pack
+
+
+def _excerpt(name: str, item: dict, data_dir: Path) -> float:
+    """find 是从行名抄到所需数字为止的原文，取最后一个数；times 用来换成元（万元填 10000）。"""
+    text = (data_dir / f"{item['file']}.txt").read_text("utf-8")
+    page = re.search(rf"【第 {item['page']} 页】\n(.*?)(?=【第 \d+ 页】|\Z)", text, re.S)
+    clean = lambda s: " ".join(s.split())
+    if page is None or clean(item["find"]) not in clean(page[1]):
+        raise ReportError(f"{name}：{item['file']}第 {item['page']} 页没有这段原文：{item['find']}")
+    return float(re.findall(r"-?[\d,]*\.?\d+", item["find"])[-1].replace(",", "")) * item.get("times", 1)
+
+
+def evaluate(expr: str, names: dict, where: str):
+    """算式由写稿的人写在本机文件里，和脚本一样可信；这里去掉内置函数只为防手误。"""
+    try:
+        return eval(expr, {"__builtins__": {}} | names)  # noqa: S307
+    except Exception as exc:
+        raise ReportError(f"{where} 算不出来：{type(exc).__name__} {exc}") from exc
+
+
+def tools(pack: dict) -> dict:
+    """算式里能用的函数。"""
+    public = {n: f for m in (formulas, valuation) for n, f in inspect.getmembers(m, inspect.isfunction) if n[0] != "_"}
+    basic = {f.__name__: f for f in (sum, min, max, abs, len, range, sorted, zip, round, list)} | {"median": statistics.median}
+
+    def annual(year: int, field: str) -> float:
+        return pack["annual"][f"{year}-12-31"][field]
+
+    def quarter(year: int, q: int, field: str) -> float:
+        return pack["quarterly"][f"{year}-{('03-31', '06-30', '09-30', '12-31')[q - 1]}"][field]
+
+    def ytd(year: int, q: int, field: str) -> float:
+        return total(*(quarter(year, i, field) for i in range(1, q + 1)))
+
+    def segment(day: str, item: str) -> float:
+        return next(r["收入（元）"] for r in pack["datasets"]["segments"]["rows"] if (r["报告期"], r["项目"]) == (day, item))
+
+    return public | basic | {"pack": pack, "annual": annual, "quarter": quarter, "ytd": ytd, "segment": segment}

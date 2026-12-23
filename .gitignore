@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+.env
+.env.*
+
+# 取回的数据和生成的网页、PDF 能重新得到，不进 Git；研报正文和假设是写出来的，要留
+data/
+output/*/*
+!output/*/研报.md
+!output/*/假设.toml

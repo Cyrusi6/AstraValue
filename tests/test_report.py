@@ -1,0 +1,145 @@
+"""用虚构公司走一遍：算数、排版、检查；重点看改假设会不会一起变、写错会不会被拦下。"""
+import json
+from pathlib import Path
+
+import pytest
+
+from astrareport import calc, check, layout, report
+
+TOML = """
+plain_words = ["甲1号"]
+[filing.fee]
+label = "商标费"
+file = "年报"
+page = 2
+find = "商标费 3,000.50"
+times = 10000
+show = "亿"
+[web.price]
+label = "批价"
+value = 90
+show = "元"
+source = "某网"
+date = "2026-01-02"
+url = "https://example.com/a?b=1&c=2"
+[assume.pe]
+label = "市盈率"
+value = 20
+show = "倍"
+why = "理由"
+[calc]
+eps = { label = "每股收益", expr = "annual(2025, 'parent_net_profit') / pack['quote']['total_shares']", show = "2元" }
+value = { label = "价值", expr = "multiple(eps, pe)", show = "元" }
+high = { label = "上限", expr = "value * 1.2", show = "元" }
+back = { label = "回报", expr = "expected_return(pack['quote']['price'], value)", show = "+%" }
+long = { label = "长期年回报", expr = "implied_return(pack['quote']['price'], lambda r: eps / r, 0)", show = "%" }
+need = { label = "至少该赚", expr = "0.05", show = "%" }
+[charts]
+bars = "compare('对比', [('现价', pack['quote']['price']), ('价值', value)], '元')"
+[conclusion]
+rating = "中性"
+headline = "价值 {{value}}"
+summary = "一句话"
+waiting = "等批价"
+holding = "持有"
+new_money = "等待"
+value_low = "value"
+value_high = "high"
+return = "back"
+long_return = "long"
+hurdle = "need"
+value_note = "{{pe}}市盈率"
+long_note = "靠分红"
+hurdle_note = "风险低"
+why = "便宜但看不清"
+scenarios = [{ name = "悲观", what = "差", value = "value", return = "back" }, { name = "基准", what = "平", value = "value", return = "back" }, { name = "乐观", what = "好", value = "value", return = "back" }]
+"""
+BODY = "\n\n".join(f"## {i}. {t}\n\n甲1号在 2025 年值 {{{{value}}}}，商标费 {{{{fee|2亿}}}}，批价 {{{{price}}}}。" for i, t in enumerate(check.STEPS, 1))
+BODY = BODY.replace("## 7.", "### 风险与反证\n\n有风险。\n\n![价值 {{value}}](chart:bars)\n\n## 7.")
+
+
+def write(tmp_path: Path, toml: str = TOML, body: str = BODY) -> Path:
+    data, out = tmp_path / "data" / "1-甲", tmp_path / "output" / "1-甲"
+    data.mkdir(parents=True, exist_ok=True), out.mkdir(parents=True, exist_ok=True)
+    metric = dict.fromkeys(layout.METRIC_LABELS, 0.1)
+    pack = {"company": {"code": "1", "name": "甲"}, "fetched_on": "2026-01-03", "labels": {},
+            "annual": {"2025-12-31": {"parent_net_profit": 500}}, "annual_metrics": {"2025-12-31": metric}, "quarterly": {},
+            "quote": {"date": "2026-01-02", "price": 80, "total_shares": 100, "pe_ttm": 16}, "peers": [], "datasets": {}, "filings": []}
+    pack["labels"] = {k: k for k in ("revenue", "parent_net_profit", "adjusted_profit", "operating_cash_flow", "capex", "dividends_paid",
+                                     "cash", "inventory", "contract_liability", "total_assets", "parent_equity")}
+    (data / "pack.json").write_text(json.dumps(pack), "utf-8")
+    (data / "年报.txt").write_text("【第 1 页】\n目录\n\n【第 2 页】\n商标费\n3,000.50\n2,000.00\n\n【第 3 页】\n完", "utf-8")
+    (out / "假设.toml").write_text(toml, "utf-8")
+    (out / "研报.md").write_text(body, "utf-8")
+    return out
+
+
+@pytest.fixture
+def run(tmp_path, monkeypatch):
+    monkeypatch.setattr(report, "html_to_pdf", lambda page, target: target.write_bytes(b"pdf"))
+    return lambda *a, **k: report.make(write(tmp_path, *a, **k), tmp_path / "data")
+
+
+def test_display():
+    assert calc.display(168838102514.79, "亿") == "1,688.4亿元" and calc.display(-0.0453, "+%") == "-4.5%"
+    assert calc.display(0.0509, "+0%") == "+5%" and calc.display(-0.0001, "%") == "0.0%" and calc.display(46750.66, "吨") == "46,751吨"
+
+
+def test_good_report_passes_and_one_assumption_moves_everything(run):
+    page, problems, _ = run()
+    html = page.read_text("utf-8")
+    assert problems == [] and page.with_suffix(".pdf").exists()
+    assert "值 100元" in html and "价值 100元</figcaption>" in html and "+25.0%" in html and "0.30亿元" in html
+    assert "80.00元" in html and "便宜 20.0%—33.3%" in html and "6.2%" in html and "为什么是中性：" in html
+    assert "b=1&amp;c=2" in html and "src=\"data:image/png" in html
+    html = run(TOML.replace("value = 20", "value = 30"))[0].read_text("utf-8")
+    assert "值 150元" in html and "价值 150元</figcaption>" in html and "+87.5%" in html and "100元" not in html
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ("page = 2", "page = 3", "没有这段原文"), ("3,000.50\"", "3,000.51\"", "没有这段原文"),
+    ("multiple(eps, pe)", "multiple(eps, nothing)", "算不出来"), ("[calc]", "[calc]\npe = { label = '', expr = '1', show = '' }", "重名")])
+def test_wrong_numbers_stop(run, old, new, message):
+    with pytest.raises(calc.ReportError, match=message):
+        run(TOML.replace(old, new))
+
+
+def test_unknown_slot_stops(run):
+    with pytest.raises(calc.ReportError, match="没有定义"):
+        run(body=BODY + "{{missing}}")
+
+
+@pytest.mark.parametrize("toml, body, message", [
+    (TOML, BODY.replace("## 3.", "### 3."), "八步"),
+    (TOML.replace('"中性"', '"谨慎偏空"'), BODY, "评级"),
+    (TOML.replace('waiting = "等批价"', ""), BODY, "在等什么"),
+    (TOML.replace('why = "便宜但看不清"', ""), BODY, "why"),
+    (TOML.replace('holding = "持有"', ""), BODY, "holding"),
+    (TOML.replace('long_return = "long"', ""), BODY, "long_return"),
+    (TOML.replace('hurdle = "need"', 'hurdle = "8%"'), BODY, "定义过的数字"),
+    (TOML, BODY + "字" * 3900, "超过 4000 字"),
+    (TOML, BODY.replace("有风险。", "险" * 301), "超过 300 字"),
+    (TOML, BODY + "\n\n### 风险与反证\n\n又来", "2 处"),
+    (TOML, BODY + "\n\n由 GPT-5 撰写", "内部信息"),
+    (TOML, BODY + "\n\n毛利率 91.2%，增长三倍", "没有出处的数字：91.2%"),
+    (TOML.replace("等批价", "等批价到 1700 元"), BODY, "1700"),
+], ids=["steps", "rating", "waiting", "why", "holding", "long", "undefined", "too_long", "risk_long", "risk_twice", "internal", "bare", "bare_top"])
+def test_bad_reports_are_caught(run, toml, body, message):
+    page, problems, _ = run(toml, body)
+    assert any(message in p for p in problems), problems
+    assert not page.with_suffix(".pdf").exists()
+
+
+def test_price_gap_says_dear_cheap_or_inside():
+    assert layout.price_gap(110, 80, 100)[0] == "贵 10.0%—37.5%" and layout.price_gap(60, 80, 100)[0] == "便宜 25.0%—40.0%"
+    assert layout.price_gap(90, 80, 100) == ("在合理区间内", "比下限贵 12.5%，比上限便宜 10.0%")
+
+
+def test_length_skips_tables_charts_and_appendix():
+    html = '头<section class="top"><p>一二 3%</p><table><tr><td>表</td></tr></table></section><figure>图</figure>四。<section class="appendix">附'
+    assert check.length(html) == 6
+
+
+def test_plain_numbers_need_no_source(run):
+    body = BODY + "\n\n2025 年 12 月 18 日，2024—2026 年，年报第 10 页，未来 12 个月，前 3 季度。"
+    assert run(body=body)[1] == []

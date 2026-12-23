@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AstraReport 需求与搬迁清单</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#ffffff; --ink:#1d1f23; --ink2:#4a4f57; --muted:#80868f;
+  --line:#e2e3e0; --accent:#2f5bd3; --accent-soft:#e8eefc; --warn:#b4541a; --warn-soft:#fbeee4;
+  --ok:#2f7d4f; --ok-soft:#e5f3ea; --hi:#fff6d6; --pur:#7a3db8; --pur-soft:#f1e8fb;
+  --font:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#16181b; --panel:#1f2226; --ink:#e8e9eb; --ink2:#b9bdc4; --muted:#8a9099;
+  --line:#33373d; --accent:#7ea2ff; --accent-soft:#232c44; --warn:#f0a06a; --warn-soft:#3a2a20;
+  --ok:#7fd3a0; --ok-soft:#1f3328; --hi:#3a3420; --pur:#c39bff; --pur-soft:#2e2440; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.75}
+main{max-width:1000px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:29px;line-height:1.3;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 26px;font-size:14px}
+h2{font-size:22px;margin:52px 0 14px;padding-top:8px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);margin-right:8px}
+h3{font-size:17.5px;margin:28px 0 8px}
+h4{font-size:15.5px;margin:18px 0 6px;color:var(--ink2)}
+p{margin:8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 22px;margin:14px 0}
+.lead{border-left:4px solid var(--accent)}
+.warn{border-left:4px solid var(--warn);background:var(--warn-soft)}
+.ok{border-left:4px solid var(--ok);background:var(--ok-soft)}
+.pur{border-left:4px solid var(--pur);background:var(--pur-soft)}
+.part{font-size:13px;letter-spacing:2px;color:var(--accent);font-weight:700;margin:56px 0 -36px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--accent-soft);font-weight:600}
+td.k{font-weight:600;min-width:6.5em}
+@media (max-width:700px){table{font-size:13.5px}th,td{padding:6px 7px}}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-family:var(--mono);font-size:13px;line-height:1.6;overflow-x:auto;margin:10px 0}
+code{font-family:var(--mono);font-size:.9em}
+.c{color:var(--muted)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-right:4px;white-space:nowrap}
+.tag.p{background:var(--pur-soft);color:var(--pur)}
+.tag.g{background:var(--ok-soft);color:var(--ok)}
+.tag.w{background:var(--warn-soft);color:var(--warn)}
+figure{margin:18px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--font);fill:var(--ink)}
+svg .m{fill:var(--muted)}
+svg .a{fill:var(--accent)}
+svg .pp{fill:var(--pur)}
+svg .n-box{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+svg .n-pur{fill:var(--pur-soft);stroke:var(--pur);stroke-width:1.6}
+svg .n-blu{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+svg .n-det{fill:var(--panel);stroke:var(--ink2);stroke-width:1.2}
+svg .n-out{fill:var(--hi);stroke:var(--line)}
+svg .n-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.4}
+svg .n-dash{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4}
+svg .ar{stroke:var(--ink2);stroke-width:1.4;fill:none;marker-end:url(#m-ink)}
+svg .ar-pur{stroke:var(--pur);stroke-width:1.5;fill:none;marker-end:url(#m-pur)}
+svg .ar-acc{stroke:var(--accent);stroke-width:1.6;fill:none;stroke-dasharray:6 4;marker-end:url(#m-acc)}
+.steps li{margin:5px 0}
+.small{font-size:13.5px;color:var(--ink2)}
+.src{font-size:13px;color:var(--muted)}
+.legend{font-size:13px;color:var(--ink2);margin:4px 0 0}
+.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 12px}
+.skel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+@media (max-width:860px){.skel{grid-template-columns:repeat(2,1fr)}}
+.skel div{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;padding:8px 10px;font-size:13.5px}
+.skel b{display:block;font-size:14px;margin-bottom:2px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 16px;margin:10px 0}
+details summary{cursor:pointer;color:var(--ink2);font-size:14.5px}
+details[open] summary{margin-bottom:6px}
+</style>
+</head>
+<body>
+<!-- 全页共用的箭头：.ar 灰、.ar-pur 紫、.ar-acc 蓝虚线 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink2)"/></marker>
+    <marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--pur)"/></marker>
+    <marker id="m-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+  </defs>
+</svg>
+<main>
+<h1>AstraReport：需求与搬迁清单</h1>
+<p class="sub">第 1 版，需求按这次对话重写，旧计划全部作废 · 2026-12-22</p>
+
+<div class="card lead">
+<p><b>一句话结论</b>：新项目只做一件事，输入公司名、输出一份八步研报；旧项目约 7.4 万行代码，只搬不到 800 行。</p>
+<table>
+<tr><td class="k">已经做了</td><td>建好空项目 <code>D:\AstraReport</code>，写了一页需求和一页开发规则。还没有搬代码。</td></tr>
+<tr><td class="k">旧项目</td><td><code>D:\估值模型</code> 原样保留，一个文件都没动。</td></tr>
+</table>
+</div>
+
+<h2><span class="n">A</span>一份研报怎么生成</h2>
+<p>模型只管分析和判断，取数、计算、画图、排版都交给程序。</p>
+<figure>
+<svg viewBox="0 0 960 210" role="img" aria-label="研报生成流程">
+  <rect class="n-box" x="8" y="75" width="112" height="60" rx="8"/><text x="64" y="101" text-anchor="middle" font-size="14">公司名</text><text x="64" y="121" text-anchor="middle" font-size="12" class="m">例：美的集团</text>
+  <rect class="n-det" x="146" y="75" width="112" height="60" rx="8"/><text x="202" y="101" text-anchor="middle" font-size="14">取数据</text><text x="202" y="121" text-anchor="middle" font-size="12" class="m">接口和年报</text>
+  <rect class="n-det" x="284" y="75" width="112" height="60" rx="8"/><text x="340" y="101" text-anchor="middle" font-size="14">资料包</text><text x="340" y="121" text-anchor="middle" font-size="12" class="m">整理好的表</text>
+  <rect class="n-pur" x="422" y="75" width="112" height="60" rx="8"/><text x="478" y="101" text-anchor="middle" font-size="14" font-weight="700" class="pp">分析写作</text><text x="478" y="121" text-anchor="middle" font-size="12" class="m">假设和判断</text>
+  <rect class="n-det" x="560" y="75" width="112" height="60" rx="8"/><text x="616" y="101" text-anchor="middle" font-size="14">计算画图</text><text x="616" y="121" text-anchor="middle" font-size="12" class="m">公式和图表</text>
+  <rect class="n-ok" x="698" y="75" width="112" height="60" rx="8"/><text x="754" y="101" text-anchor="middle" font-size="14" font-weight="700">检查审稿</text><text x="754" y="121" text-anchor="middle" font-size="12" class="m">换个模型审</text>
+  <rect class="n-out" x="836" y="75" width="116" height="60" rx="8"/><text x="894" y="101" text-anchor="middle" font-size="14">网页和 PDF</text><text x="894" y="121" text-anchor="middle" font-size="12" class="m">交给你</text>
+  <path class="ar" d="M121,105 L144,105"/><path class="ar" d="M259,105 L282,105"/><path class="ar" d="M397,105 L420,105"/><path class="ar" d="M535,105 L558,105"/><path class="ar" d="M673,105 L696,105"/><path class="ar" d="M811,105 L834,105"/>
+  <path class="ar-pur" d="M462,74 L462,42 L202,42 L202,73"/><text x="332" y="32" text-anchor="middle" font-size="12" class="pp">还缺关键资料：再补</text>
+  <path class="ar-pur" d="M754,136 L754,168 L478,168 L478,137"/><text x="616" y="188" text-anchor="middle" font-size="12" class="pp">有问题：退回去改</text>
+</svg>
+<p class="legend"><span style="background:var(--panel);border:1px solid var(--ink2)"></span>程序<span style="background:var(--pur-soft);border:1px solid var(--pur)"></span>模型<span style="background:var(--ok-soft);border:1px solid var(--ok)"></span>把关<span style="background:var(--hi);border:1px solid var(--line)"></span>交付</p>
+<figcaption>图 A-1　从公司名到研报的一条线</figcaption>
+</figure>
+
+<h2><span class="n">B</span>已经定下的需求</h2>
+<table>
+<tr><th style="width:20%">事项</th><th>怎么定的</th></tr>
+<tr><td class="k">首版公司</td><td>贵州茅台和美的集团。美的只输入名字就要能跑通，不为它单独改代码。</td></tr>
+<tr><td class="k">数据来源</td><td>每类数据一个主要来源，失败才换备选。接口为主，年报按需读。</td></tr>
+<tr><td class="k">数据不全时</td><td>三大报表、股价、总股本必须有，否则停下告诉你。其余缺了继续写，正文不提。</td></tr>
+<tr><td class="k">没披露的数字</td><td>模型自己估，说明依据。</td></tr>
+<tr><td class="k">评级</td><td>偏多、中性、偏空必须选一个。不设回报门槛，但要能用自己的数字讲通。</td></tr>
+<tr><td class="k">估值方法</td><td>模型自由选择。</td></tr>
+<tr><td class="k">结论里要有</td><td>合理价值区间、含分红的预期回报、已持有的人怎么做、还没买的人怎么做。</td></tr>
+<tr><td class="k">风险</td><td>全篇只写一处，不超过 300 字。</td></tr>
+<tr><td class="k">交付</td><td>网页和 PDF，内容相同。正文不出现模型名和内部编号。</td></tr>
+<tr><td class="k">验收</td><td>程序查数字，另一个模型审稿。首版两份由你读完点头才算完成。</td></tr>
+</table>
+<details><summary>八步是哪八步（沿用你最早的定义）</summary>
+<ol class="steps"><li>公司业务与商业模式</li><li>财务报表分析</li><li>公司治理与管理层</li><li>资本行为：分红、回购、增减持</li><li>估值分析</li><li>核心驱动与风险</li><li>行业情况</li><li>情景假设与结论：基准、乐观、悲观，以及跟踪指标</li></ol></details>
+
+<h2><span class="n">C</span>从旧项目搬什么</h2>
+<p>真正值得搬的是查好的接口参数和写好的公式，流程代码互相牵连太深，重写更省事。</p>
+<figure>
+<svg viewBox="0 0 960 170" role="img" aria-label="代码量对比">
+  <text x="150" y="42" text-anchor="end" font-size="14">旧项目</text><rect class="n-box" x="165" y="22" width="640" height="30" rx="4"/><text x="818" y="42" font-size="14">约 74,100 行</text>
+  <text x="150" y="92" text-anchor="end" font-size="14">新项目预计</text><rect class="n-dash" x="165" y="72" width="26" height="30" rx="4"/><text x="204" y="92" font-size="14">约 3,000 行以内（我的估计，写完才知道）</text>
+  <text x="150" y="142" text-anchor="end" font-size="14">其中搬来的</text><rect class="n-blu" x="165" y="122" width="7" height="30" rx="2"/><text x="204" y="142" font-size="14">不到 800 行</text>
+</svg>
+<p class="legend"><span style="background:var(--panel);border:1px solid var(--line)"></span>旧代码<span style="background:none;border:1px dashed var(--muted)"></span>预计总量<span style="background:var(--accent-soft);border:1px solid var(--accent)"></span>搬来的</p>
+<figcaption>图 C-1　你要审计的代码量对比（条长按行数比例画，不含测试）</figcaption>
+</figure>
+<table>
+<tr><th style="width:20%">搬什么</th><th style="width:34%">旧文件</th><th>怎么搬</th></tr>
+<tr><td class="k">接口地址和参数</td><td><code>config/structured_data/<br>datasets.v1.json</code></td><td>旧项目登记了 55 个数据集，只挑八步用得上的，改成一张小表。</td></tr>
+<tr><td class="k">字段对照</td><td><code>structured/mappings.py</code></td><td>只要三大报表那三张表，例如 <code>PARENT_NETPROFIT</code> 对应归母净利润。</td></tr>
+<tr><td class="k">财务指标公式</td><td><code>formulas.py</code>，294 行</td><td>毛利率、自由现金流、杜邦等，去掉旧数据格式的部分。</td></tr>
+<tr><td class="k">估值公式</td><td><code>valuation.py</code>，246 行</td><td>市盈率、现金流折现、反推等，去掉保险专用的。</td></tr>
+<tr><td class="k">固定图表</td><td><code>research/charts.py</code>，204 行</td><td>只要画图那部分，去掉写死的公司名单和快照校验。</td></tr>
+<tr><td class="k">网页转 PDF</td><td><code>exports.py</code> 中约 75 行</td><td>用本机的 Edge 或 Chrome 打印，几乎原样搬。</td></tr>
+</table>
+<details><summary>重写和不要的</summary>
+<table>
+<tr><th style="width:16%">处理</th><th>内容</th></tr>
+<tr><td class="k">重写</td><td>取数流程、公告下载、资料包、给模型的写作提示词、审稿提示词、网页版式、检查程序</td></tr>
+<tr><td class="k">不要</td><td>旧的采集系统（约 1.95 万行）、结构化数据系统（约 1.89 万行，上表列的除外）、治理系统（约 1.1 万行）、网页后台、数据库、版本快照、Excel 导出、只为茅台写的补数代码、全部旧计划和文档</td></tr>
+</table></details>
+
+<h2><span class="n">D</span>换成美的行不行：已经试过取数</h2>
+<p>同一套接口不改任何东西，两家公司的必需数据都取到了。这次只试了取数，还没有生成研报。</p>
+<table>
+<tr><th>数据</th><th style="width:26%">贵州茅台</th><th style="width:26%">美的集团</th></tr>
+<tr><td class="k">利润表、现金流量表</td><td><span class="tag g">取到</span>最新到 2026 年三季报</td><td><span class="tag g">取到</span>最新到 2026 年三季报</td></tr>
+<tr><td class="k">资产负债表</td><td><span class="tag g">取到</span>第一次断线，重试成功</td><td><span class="tag g">取到</span></td></tr>
+<tr><td class="k">股价、市盈率、总股本</td><td><span class="tag g">取到</span>截至 12 月 22 日</td><td><span class="tag g">取到</span>截至 12 月 22 日</td></tr>
+<tr><td class="k">分产品和地区收入</td><td><span class="tag g">取到</span></td><td><span class="tag g">取到</span></td></tr>
+<tr><td class="k">分红、回购、股东、处罚</td><td><span class="tag g">取到</span></td><td><span class="tag g">取到</span></td></tr>
+<tr><td class="k">质押、担保</td><td><span class="tag">返回为空</span>要用年报确认是不是真没有</td><td><span class="tag g">取到</span></td></tr>
+<tr><td class="k">年报、中报原文</td><td><span class="tag g">查到下载地址</span></td><td><span class="tag g">查到下载地址</span></td></tr>
+</table>
+<div class="card warn small"><b>两点要处理</b>：接口偶尔断线，所以取数必须自动重试。美的同时在香港上市，总股本里含港股，算市值和每股价值时要统一口径。</div>
+<p class="small">另外用旧项目里的 3 份茅台定期报告试过，本机程序能直接读出文字，其中两份的分产品表格也读出来了。所以先不接需要密钥的在线解析服务；美的年报还没试。</p>
+
+<h2><span class="n">E</span>你同意后的顺序</h2>
+<ol class="steps">
+<li><b>取数</b>：两家公司都输出一份资料包，你可以直接打开看数字。</li>
+<li><b>计算、画图、出网页和 PDF</b>：先用简单文字把版式跑通。</li>
+<li><b>茅台研报</b>：模型写，另一个模型审，然后你读。</li>
+<li><b>美的研报</b>：只换公司名。需要单独改代码，就算流程没做好，回去改。</li>
+</ol>
+
+<h2><span class="n">F</span>还需确认的事项</h2>
+<div class="card warn">
+<ol class="steps">
+<li><b>搬迁清单</b>：C 部分这六样，有没有要加或要减的。</li>
+<li><b>理论知识卡片</b>：旧项目有 56 个文件。我建议先不搬，这些财务和估值理论模型本来就懂；如果研报分析得浅，再挑几张加进来。</li>
+<li><b>谁写代码</b>：我建议我来写，Codex 审，避免自己验自己。</li>
+<li><b>项目名</b>：<code>AstraReport</code> 是我起的，现在改名最方便。</li>
+</ol>
+</div>
+</main>
+</body>
+</html>
