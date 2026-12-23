@@ -148,6 +148,14 @@ def test_no_pdf_only_checks(tmp_path):
     assert (out / "甲研报.html").exists() and not (out / "甲研报.pdf").exists() and not (out / "摘要.json").exists()
 
 
+def test_only_generated_appendix_tables_keep_second_column_on_one_line(run):
+    """手写表的第二列可能是长句子，不换行会撑破 PDF 页面。"""
+    html = run(body=BODY + "\n\n## 附录\n\n| 项目 | 依据 |\n|---|---|\n| 甲 | 很长的一句话 |\n")[0].read_text("utf-8")
+    assert ".appendix .box td:nth-child(2){white-space:nowrap}" in html
+    written = html.split("很长的一句话")[0]
+    assert written.rfind("<table>") > written.rfind("</div>") and '<div class="box"><table>' in html.split("很长的一句话")[1]
+
+
 def test_price_gap_says_dear_cheap_or_inside():
     assert layout.price_gap(110, 80, 100)[0] == "贵 10.0%—37.5%" and layout.price_gap(60, 80, 100)[0] == "便宜 25.0%—40.0%"
     assert layout.price_gap(90, 80, 100) == ("在合理区间内", "比下限贵 12.5%，比上限便宜 10.0%")
