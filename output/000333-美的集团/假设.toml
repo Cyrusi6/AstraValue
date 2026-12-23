@@ -2,7 +2,7 @@
 # 主业经营利润 = 营业收入 − 营业成本 − 税金及附加 − 销售费用 − 管理费用 − 研发费用，全文只用这一种算法。
 plain_words = ["500强", "MIR", "R290", "A股", "H股", "KA"]
 
-# ---------- 年报、中报 ----------
+# ---------- 年报、中报（三季报在后面） ----------
 
 [filing.int_inc_25]
 label = "2025年利息收入"
@@ -44,27 +44,11 @@ find = "原材料 209,752,421 82.26"
 times = 0.01
 show = "0%"
 
-[filing.top1]
-label = "第一大客户占收入比例"
-file = "年报"
-page = 52
-find = "第一名 38,522,528 8.44"
-times = 0.01
-show = "1%"
-
 [filing.div_cash_25]
 label = "2025年度现金分红总额"
 file = "年报"
 page = 79
 find = "现金分红金额（元）（含税）注（1） 32,360,630,265"
-times = 1
-show = "0亿"
-
-[filing.bb_cash_25]
-label = "2025年度回购金额"
-file = "年报"
-page = 79
-find = "以其他方式（如回购股份）现金分红金额（元） 11,605,319,584"
 times = 1
 show = "0亿"
 
@@ -260,95 +244,241 @@ find = "H 股数目将约为 172,480,006"
 times = 1
 show = "0股"
 
-[filing.cac_share]
-label = "美的中央空调国内份额（销售额）"
-file = "中报"
-page = 17
-find = "美的中央空调国内市场销售额占比超过22"
-times = 0.01
-show = "0%"
+# ---------- 三季报 ----------
 
-[filing.kuka_share]
-label = "库卡国内销量份额"
-file = "中报"
-page = 17
-find = "国内市场销量份额达到9.7"
-times = 0.01
-show = "1%"
-
-# ---------- 三季报和公开报道 ----------
-
-[web.int_inc_9m]
+[filing.int_inc_9m]
 label = "前三季度利息收入"
-value = 5381784000
+file = "季报"
+page = 8
+find = "其中：利息费用 (1,318,472) (1,687,308) (1,333,812) (2,287,832) 利息收入 5,381,784"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.int_inc_9m_ly]
+[filing.int_inc_9m_ly]
 label = "去年前三季度利息收入"
-value = 6649750000
+file = "季报"
+page = 8
+find = "(2,287,832) 利息收入 5,381,784 6,649,750"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.int_exp_9m]
+[filing.int_exp_9m]
 label = "前三季度利息费用"
-value = 1318472000
+file = "季报"
+page = 8
+find = "其中：利息费用 (1,318,472"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.int_exp_9m_ly]
+[filing.int_exp_9m_ly]
 label = "去年前三季度利息费用"
-value = 1687308000
+file = "季报"
+page = 8
+find = "其中：利息费用 (1,318,472) (1,687,308"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.other_9m]
+[filing.other_9m]
 label = "前三季度其他收益"
-value = 1810412000
+file = "季报"
+page = 8
+find = "加：其他收益 1,810,412"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.other_9m_ly]
+[filing.other_9m_ly]
 label = "去年前三季度其他收益"
-value = 2503595000
+file = "季报"
+page = 8
+find = "加：其他收益 1,810,412 2,503,595"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.jv_9m]
+[filing.jv_9m]
 label = "前三季度联营合营企业投资收益"
-value = 672940000
+file = "季报"
+page = 8
+find = "企业的投资收益 672,940"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.jv_9m_ly]
+[filing.jv_9m_ly]
 label = "去年前三季度联营合营企业投资收益"
-value = 618167000
+file = "季报"
+page = 8
+find = "企业的投资收益 672,940 618,167"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 8 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
 
-[web.other_fin_q3]
+[filing.other_fin_q3]
 label = "三季度末其他非流动金融资产"
-value = 2494492000
+file = "季报"
+page = 6
+find = "其他非流动金融资产 2,494,492"
+times = 1000
 show = "1亿"
-source = "2026年第三季度报告第 6 页"
-date = "2026-10-30"
-url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"
+
+[filing.other_nca_q3]
+label = "三季度末其他非流动资产"
+file = "季报"
+page = 6
+find = "其他非流动资产 56,052,069"
+times = 1000
+show = "1亿"
+
+[filing.recv_q3]
+label = "三季度末其他应收款"
+file = "季报"
+page = 6
+find = "其他应收款 2,781,700"
+times = 1000
+show = "1亿"
+
+[filing.bills_q3]
+label = "三季度末应付票据"
+file = "季报"
+page = 7
+find = "应付票据 48,244,581"
+times = 1000
+show = "1亿"
+
+[filing.wages_q3]
+label = "三季度末应付职工薪酬"
+file = "季报"
+page = 7
+find = "应付职工薪酬 7,321,870"
+times = 1000
+show = "1亿"
+
+[filing.tax_q3]
+label = "三季度末应交税费"
+file = "季报"
+page = 7
+find = "应交税费 7,351,889"
+times = 1000
+show = "1亿"
+
+[filing.other_pay_q3]
+label = "三季度末其他应付款"
+file = "季报"
+page = 7
+find = "其他应付款 3,967,457"
+times = 1000
+show = "1亿"
+
+[filing.other_cl_q3]
+label = "三季度末其他流动负债（主要是预提返利）"
+file = "季报"
+page = 7
+find = "其他流动负债 98,407,500"
+times = 1000
+show = "1亿"
+
+[filing.other_nca_h1]
+label = "年中其他非流动资产"
+file = "中报"
+page = 96
+find = "其他非流动资产 四(23) 70,743,788"
+times = 1000
+show = "1亿"
+
+[filing.bb_cancel_25]
+label = "2025年注销的回购股份"
+file = "年报"
+page = 220
+find = "行变更注销库存股约7,857,510,000"
+times = 1
+show = "0亿"
+
+[filing.invest_promise]
+label = "年中已签约的对外投资承诺"
+file = "中报"
+page = 193
+find = "投资承诺 3,387,443"
+times = 1000
+show = "1亿"
+
+[filing.nonrec_q3]
+label = "三季度衍生品和权益投资的公允价值变动加处置收益"
+file = "季报"
+page = 3
+find = "融资产取得的投资收益 7,671,580"
+times = 1000
+show = "1亿"
+
+[filing.deriv_a_q3]
+label = "三季度末衍生金融资产"
+file = "季报"
+page = 6
+find = "衍生金融资产 3,748,339"
+times = 1000
+show = "1亿"
+
+[filing.deriv_l_q3]
+label = "三季度末衍生金融负债"
+file = "季报"
+page = 7
+find = "衍生金融负债 849,345"
+times = 1000
+show = "1亿"
+
+[filing.deriv_a_h1]
+label = "年中衍生金融资产"
+file = "中报"
+page = 96
+find = "衍生金融资产 4,780,433"
+times = 1000
+show = "1亿"
+
+[filing.deriv_l_h1]
+label = "年中衍生金融负债"
+file = "中报"
+page = 97
+find = "衍生金融负债 915,394"
+times = 1000
+show = "1亿"
+
+# ---------- 公开报道 ----------
+
+[web.hold_sh]
+label = "美的投资持有长鑫科技股数"
+value = 4.506571
+show = "2亿股"
+source = "长鑫科技招股说明书（注册稿）第 40 页"
+date = "2026-05-27"
+url = "https://static.sse.com.cn/stock/disclosure/announcement/c/202605/002170_20260527_23QQ.pdf"
+
+[web.bb_q3]
+label = "本轮回购截至9月30日已付金额"
+value = 9940000000
+show = "1亿"
+source = "凤凰网（转述公司公告）"
+date = "2026-10-08"
+url = "https://finance.ifeng.com/c/8x3qsYtYpwy"
+
+[web.np27_n]
+label = "给出2027年预测的券商家数"
+value = 26
+show = "0家"
+source = "同花顺盈利预测汇总"
+date = "2026-12-23"
+url = "https://basic.10jqka.com.cn/000333/worth.html"
+
+[web.np27_lo]
+label = "26家券商对2027年归母净利润预测的最低值"
+value = 43999000000
+show = "0亿"
+source = "同花顺盈利预测汇总"
+date = "2026-12-23"
+url = "https://basic.10jqka.com.cn/000333/worth.html"
+
+[web.np27_mid]
+label = "26家券商对2027年归母净利润预测的平均值"
+value = 49446000000
+show = "0亿"
+source = "同花顺盈利预测汇总"
+date = "2026-12-23"
+url = "https://basic.10jqka.com.cn/000333/worth.html"
 
 [web.avc_24q4]
 label = "2024年四季度国内家电零售额同比"
@@ -478,22 +608,6 @@ source = "国金证券点评"
 date = "2026-11-01"
 url = "https://quote.cfi.cn/ybdata.aspx?id=20261101000329"
 
-[web.np27_a]
-label = "银河证券预测的2027年归母净利润"
-value = 44000000000.0
-show = "0亿"
-source = "银河证券点评"
-date = "2026-10-31"
-url = "https://quote.cfi.cn/ybdata.aspx?id=20261031000370"
-
-[web.np27_b]
-label = "太平洋证券预测的2027年归母净利润"
-value = 52071000000.0
-show = "0亿"
-source = "太平洋证券点评"
-date = "2026-10-31"
-url = "https://quote.cfi.cn/ybdata.aspx?id=20261031000423"
-
 [web.ac_q3_retail]
 label = "三季度空调零售额降幅（奥维云网）"
 value = 0.159
@@ -572,7 +686,7 @@ url = "https://static.cninfo.com.cn/finalpage/2026-10-30/1225645136.PDF"
 label = "要求的年回报"
 value = 0.085
 show = "1%"
-why = "10年期国债约1.5%，加约7个百分点的股票风险补偿。比8%多要半个点，因为内需在收缩，海外占四成多，利润受汇率和铜价影响，主业利润率又在六年高位。这是全文最敏感的假设：降到约8.2%，基准就不亏。若市场长期接受更低回报，这一条就偏严，附录列出7.5%到9.5%各自的结果。"
+why = "10年期国债约1.5%，加约7个百分点的股票风险补偿。比8%多要半个点，因为内需在收缩，海外占四成多，利润受汇率和铜价影响，主业利润率又在六年高位。这是全文最敏感的假设。若市场长期接受更低回报，这一条就偏严，附录列出7.5%到9.5%各自的结果。"
 
 [assume.r_low]
 label = "区间上沿用的年回报"
@@ -670,11 +784,23 @@ value = 3.8
 show = "1元"
 why = "同样的比例，利润下降后分红跟着降。"
 
+[assume.excess_part]
+label = "多余现金按账面计入的比例"
+value = 1
+show = "0%"
+why = "先扣掉欠供应商、经销商、员工和税务的钱，也扣掉四季度已付的分红和回购，剩下的才算多余。2025年九成多的利润都分掉或回购注销了，说明经营不需要再留这笔钱。没有计入的其他流动资产和对外贷款约400亿元，留作余地。若以后停止回购、把钱投进回报低的并购，这一条偏高；正文估值一节列出一分不算的结果。"
+
 [assume.tax_hold]
 label = "股权浮盈的税率"
 value = 0.25
 show = "0%"
 why = "按一般企业所得税率估，浮盈实现时要缴。"
+
+[assume.hold_disc]
+label = "所持上市股权的限售折扣"
+value = 0.2
+show = "0%"
+why = "长鑫科技2026年7月上市，上市前的股东一般要锁定一年，不能马上卖。按打八折估；解禁后若能按市价卖出，这一条偏高。"
 
 [assume.hold_bad]
 label = "悲观：所持上市股权打折"
@@ -682,23 +808,17 @@ value = 0.5
 show = "0%"
 why = "芯片股上市不满半年，四季度以来已跌三成多，悲观情景在最新价上再打对折。"
 
-[assume.hurdle]
-label = "买入时要求的一年回报"
-value = 0.15
-show = "0%"
-why = "基准情景至少赚15%才动手，给假设出错留出余地。"
-
 [assume.strong]
-label = "主业转强的界线：两季合计同比"
+label = "主业转强的界线：明年二季度同比"
 value = 0.05
-show = "+0%"
-why = "乐观情景的利润增幅约为8%到9%，两季合计增5%以上，说明走在基准和乐观之间并偏向乐观。"
+show = "0%"
+why = "少压货的影响预计到一季度为止，二季度同比最干净。增5%以上，说明走在基准和乐观之间。"
 
 [assume.weak]
-label = "主业转弱的界线：两季合计同比"
+label = "主业转弱的界线：明年二季度同比"
 value = -0.1
-show = "+0%"
-why = "悲观情景的利润降幅约为一成多，两季合计降10%以上，基准已不成立。"
+show = "0%"
+why = "悲观情景的全年利润降幅约一成多。二季度没有少压货的干扰，仍降10%以上，就是需求变差。"
 
 # ---------- 算出来的 ----------
 [calc]
@@ -733,8 +853,6 @@ fx_q3 = { label = "三季度汇兑及其他财务净损失（推算）", expr = 
 fx_q3_ly = { label = "去年三季度汇兑及其他财务净损失（推算）", expr = "quarter(2025, 3, 'finance_expense') + (int_inc_9m_ly - int_inc_h1_ly) - (int_exp_9m_ly - int_exp_h1_ly)", show = "1亿" }
 hedge_h1 = { label = "上半年衍生品收益合计", expr = "hedge_fv + hedge_inv", show = "1亿" }
 fx_net = { label = "上半年汇率净损失", expr = "fx_loss - hedge_h1", show = "1亿" }
-cash_h1 = { label = "年中货币资金", expr = "quarter(2026, 2, 'cash')", show = "0亿" }
-debt_h1 = { label = "年中有息负债（含可转债）", expr = "interest_bearing_debt(pack['quarterly']['2026-06-30']) + cb_debt", show = "0亿" }
 home_share = { label = "智能家居占收入", expr = "segment('2026-06-30', '智能家居业务') / ytd(2026, 2, 'revenue')", show = "0%" }
 b2b_share = { label = "商业及工业解决方案占收入", expr = "segment('2026-06-30', '商业及工业解决方案') / ytd(2026, 2, 'revenue')", show = "0%" }
 home_gm = { label = "智能家居毛利率", expr = "[x['毛利率'] for x in pack['datasets']['segments']['rows'] if (x['报告期'], x['项目']) == ('2026-06-30', '智能家居业务')][0]", show = "1%" }
@@ -759,18 +877,35 @@ core_np = { label = "近四季主业净利润", expr = "(op_ttm + extra) * (1 - 
 core_25 = { label = "2025年主业净利润（同一算法）", expr = "(opm_2025 * annual(2025, 'revenue') + int_inc_25 - int_exp_25 + annual(2025, 'total_revenue') - annual(2025, 'revenue') + other_25 + jv_25 + annual(2025, 'asset_impairment') + annual(2025, 'credit_impairment')) * (1 - tax) - minority", show = "0亿" }
 np_ttm = { label = "近四季归母净利润", expr = "pack['ttm']['parent_net_profit']", show = "0亿" }
 adj_ttm = { label = "近四季扣非净利润", expr = "pack['ttm']['adjusted_profit']", show = "0亿" }
-np_25 = { label = "2025年归母净利润", expr = "annual(2025, 'parent_net_profit')", show = "0亿" }
 adj_25 = { label = "2025年扣非净利润", expr = "annual(2025, 'adjusted_profit')", show = "0亿" }
 price = { label = "股价", expr = "pack['quote']['price']", show = "2元" }
 shares = { label = "总股本", expr = "pack['quote']['total_shares']", show = "0股" }
-holding_total = { label = "三季度末所持上市股权税前估值", expr = "other_fin_h1 - other_fin_q3 + q3_fv", show = "0亿" }
-holding_now = { label = "按最新股价折算的所持上市股权", expr = "holding_total * px_now / px_sep", show = "0亿" }
-holding_loss = { label = "四季度以来的估算账面浮亏（税前）", expr = "holding_total - holding_now", show = "0亿" }
+np_25 = { label = "2025年归母净利润", expr = "annual(2025, 'parent_net_profit')", show = "0亿" }
 holding_drop = { label = "长鑫科技四季度以来跌幅", expr = "1 - px_now / px_sep", show = "0%" }
-holding_ps = { label = "所持上市股权每股价值（税后估算）", expr = "holding_now * (1 - tax_hold) / shares", show = "1元" }
+hold_mkt = { label = "所持长鑫科技按最新股价计的市值", expr = "hold_sh * 1e8 * px_now", show = "0亿" }
+trading_q3 = { label = "三季度末交易性金融资产", expr = "quarter(2026, 3, 'trading_assets')", show = "0亿" }
+loss_lo = { label = "四季度账面浮亏估算：低（只算三季度转入和增值的部分）", expr = "(other_fin_h1 - other_fin_q3 + q3_fv) * holding_drop", show = "0亿" }
+loss_hi = { label = "四季度账面浮亏估算：高（三季度末交易性金融资产全是这笔股权）", expr = "trading_q3 * holding_drop", show = "0亿" }
+fy_lo = { label = "全年归母净利润同比：浮亏高、四季度其余利润与去年持平", expr = "growth(ytd(2026, 3, 'parent_net_profit') + quarter(2025, 4, 'parent_net_profit') - loss_hi * (1 - tax_hold), np_25)", show = "+1%" }
+fy_hi = { label = "全年归母净利润同比：浮亏低、四季度其余利润与去年持平", expr = "growth(ytd(2026, 3, 'parent_net_profit') + quarter(2025, 4, 'parent_net_profit') - loss_lo * (1 - tax_hold), np_25)", show = "+1%" }
+holding_ps = { label = "所持上市股权每股价值（打限售折扣、税后）", expr = "hold_mkt * (1 - hold_disc) * (1 - tax_hold) / shares", show = "1元" }
+bb_amt = { label = "本轮回购金额", expr = "pack['datasets']['repurchases']['rows'][0]['已回购金额（元）']", show = "0亿" }
+div_mid = { label = "2026年中期每股分红", expr = "pack['datasets']['dividends']['rows'][0]['每10股派现（元，含税）'] / 10", show = "1元" }
+fixed_q3 = { label = "三季度末定期存款等固定收益产品", expr = "quarter(2026, 3, 'noncurrent_due_1y') + other_nca_q3 - (quarter(2026, 2, 'noncurrent_due_1y') + other_nca_h1 - fixed_income)", show = "0亿" }
+debt_q3 = { label = "三季度末有息负债（含可转债）", expr = "interest_bearing_debt(pack['quarterly']['2026-09-30']) + cb_debt", show = "0亿" }
+net_q3 = { label = "三季度末净现金（账面）", expr = "quarter(2026, 3, 'cash') + fixed_q3 - debt_q3", show = "0亿" }
+owe = { label = "三季度末欠供应商、经销商、员工和税务的钱", expr = "bills_q3 + quarter(2026, 3, 'payables') + quarter(2026, 3, 'contract_liability') + wages_q3 + tax_q3 + other_pay_q3 + other_cl_q3 - cb_debt", show = "0亿" }
+tied = { label = "三季度末压在存货和应收上的钱", expr = "sum([quarter(2026, 3, k) for k in ['notes_receivable', 'notes_to_discount', 'receivables', 'prepayment', 'inventory', 'contract_assets']]) + recv_q3", show = "0亿" }
+borrowed = { label = "净现金里属于别人的部分", expr = "owe - tied", show = "0亿" }
+paid_q4 = { label = "四季度已付的中期分红和回购（估算）", expr = "div_mid * shares + bb_amt - bb_q3", show = "0亿" }
+excess = { label = "多余现金", expr = "(net_q3 - borrowed - paid_q4) * excess_part", show = "0亿" }
+excess_ps = { label = "每股多余现金", expr = "excess / shares", show = "1元" }
+int_ex = { label = "多余现金带来的每股税后利息（单独计价后要扣掉）", expr = "net_int * excess / net_q3 * (1 - tax) / shares", show = "2元" }
+side = { label = "主业以外的每股价值（上市股权加多余现金）", expr = "holding_ps + excess_ps", show = "1元" }
+side_bad = { label = "悲观情景下主业以外的每股价值", expr = "holding_ps * hold_bad + excess_ps", show = "1元" }
 eps_core = { label = "近四季每股主业净利润", expr = "core_np / shares", show = "2元" }
 pe_head = { label = "表面市盈率", expr = "pack['quote']['pe_ttm']", show = "1倍" }
-pe_core = { label = "主业市盈率", expr = "(price - holding_ps) / eps_core", show = "1倍" }
+pe_core = { label = "主业市盈率", expr = "(price - side) / (eps_core - int_ex)", show = "1倍" }
 pe_med = { label = "五年市盈率中位数", expr = "pack['valuation_history']['pe_ttm']['median']", show = "1倍" }
 pe_rank = { label = "现在市盈率高于过去五年的比例", expr = "pack['valuation_history']['pe_ttm']['percentile']", show = "0%" }
 pe_haier = { label = "海尔智家市盈率", expr = "[p['pe_ttm'] for p in pack['peers'] if p['code'] == '600690'][0]", show = "1倍" }
@@ -780,46 +915,76 @@ pe_base = { label = "基准情景合理市盈率", expr = "(1 - g_base / roe_cor
 op_base = { label = "基准情景未来四季主业经营利润", expr = "pack['ttm']['revenue'] * (1 + rev_base) * mar_base", show = "0亿" }
 opg_base = { label = "基准情景主业经营利润变化", expr = "growth(op_base, op_ttm)", show = "+1%" }
 eps_base = { label = "基准情景每股主业净利润", expr = "((op_base + extra) * (1 - tax) - minority) / shares", show = "2元" }
+own_base = { label = "基准情景每股主业净利润（扣掉多余现金的利息）", expr = "eps_base - int_ex", show = "2元" }
 pe_good = { label = "乐观情景合理市盈率", expr = "(1 - g_good / roe_core) / (r - g_good)", show = "1倍" }
 op_good = { label = "乐观情景未来四季主业经营利润", expr = "pack['ttm']['revenue'] * (1 + rev_good) * mar_good", show = "0亿" }
 opg_good = { label = "乐观情景主业经营利润变化", expr = "growth(op_good, op_ttm)", show = "+1%" }
 eps_good = { label = "乐观情景每股主业净利润", expr = "((op_good + extra) * (1 - tax) - minority) / shares", show = "2元" }
+own_good = { label = "乐观情景每股主业净利润（扣掉多余现金的利息）", expr = "eps_good - int_ex", show = "2元" }
 pe_bad = { label = "悲观情景合理市盈率", expr = "(1 - g_bad / roe_core) / (r - g_bad)", show = "1倍" }
 op_bad = { label = "悲观情景未来四季主业经营利润", expr = "pack['ttm']['revenue'] * (1 + rev_bad) * mar_bad", show = "0亿" }
 opg_bad = { label = "悲观情景主业经营利润变化", expr = "growth(op_bad, op_ttm)", show = "+1%" }
 eps_bad = { label = "悲观情景每股主业净利润", expr = "((op_bad + extra) * (1 - tax) - minority) / shares", show = "2元" }
-v_base = { label = "基准情景一年后每股价值", expr = "multiple(eps_base, pe_base) * (1 + g_base) + holding_ps", show = "0元" }
-v_good = { label = "乐观情景一年后每股价值", expr = "multiple(eps_good, pe_good) * (1 + g_good) + holding_ps", show = "0元" }
-v_bad = { label = "悲观情景一年后每股价值", expr = "multiple(eps_bad, pe_bad) * (1 + g_bad) + holding_ps * hold_bad", show = "0元" }
-v_low = { label = "合理价值下限", expr = "eps_base * (1 + g_base) * (1 - g_base / roe_core) / (r_high - g_base) + holding_ps", show = "0元" }
-v_high = { label = "合理价值上限", expr = "eps_base * (1 + g_base) * (1 - g_base / roe_core) / (r_low - g_base) + holding_ps", show = "0元" }
+own_bad = { label = "悲观情景每股主业净利润（扣掉多余现金的利息）", expr = "eps_bad - int_ex", show = "2元" }
+v_base = { label = "基准情景一年后每股价值", expr = "multiple(own_base, pe_base) * (1 + g_base) + side", show = "0元" }
+v_good = { label = "乐观情景一年后每股价值", expr = "multiple(own_good, pe_good) * (1 + g_good) + side", show = "0元" }
+v_bad = { label = "悲观情景一年后每股价值", expr = "multiple(own_bad, pe_bad) * (1 + g_bad) + side_bad", show = "0元" }
+v_low = { label = "今天的合理价值下限", expr = "own_base * (1 - g_base / roe_core) / (r_high - g_base) + side", show = "0元" }
+v_high = { label = "今天的合理价值上限", expr = "own_base * (1 - g_base / roe_core) / (r_low - g_base) + side", show = "0元" }
+v_mid = { label = "按要求的年回报算，今天的每股价值", expr = "multiple(own_base, pe_base) + side", show = "0元" }
+roe_ex = { label = "剔除多余现金后的主业净资产回报率", expr = "(core_np - int_ex * shares) / ((quarter(2025, 3, 'parent_equity') + quarter(2026, 3, 'parent_equity')) / 2 - excess)", show = "1%" }
+roe_add = { label = "改用剔除多余现金后的回报率，今天每股多出", expr = "own_base * (g_base / roe_core - g_base / roe_ex) / (r - g_base)", show = "0元" }
 ret_base = { label = "基准情景含分红回报", expr = "expected_return(price, v_base, div_base)", show = "+1%" }
-buy_base = { label = "基准情景的买入线", expr = "round((v_base + div_base) / (1 + hurdle))", show = "0元" }
-cut_base = { label = "基准情景的减仓线", expr = "round(eps_base * (1 + g_base) * (1 - g_base / roe_core) / (r_low - g_base) + holding_ps * 1 + div_base)", show = "0元" }
 ret_good = { label = "乐观情景含分红回报", expr = "expected_return(price, v_good, div_good)", show = "+1%" }
-buy_good = { label = "乐观情景的买入线", expr = "round((v_good + div_good) / (1 + hurdle))", show = "0元" }
-cut_good = { label = "乐观情景的减仓线", expr = "round(eps_good * (1 + g_good) * (1 - g_good / roe_core) / (r_low - g_good) + holding_ps * 1 + div_good)", show = "0元" }
 ret_bad = { label = "悲观情景含分红回报", expr = "expected_return(price, v_bad, div_bad)", show = "+1%" }
-buy_bad = { label = "悲观情景的买入线", expr = "round((v_bad + div_bad) / (1 + hurdle))", show = "0元" }
-cut_bad = { label = "悲观情景的减仓线", expr = "round(eps_bad * (1 + g_bad) * (1 - g_bad / roe_core) / (r_low - g_bad) + holding_ps * hold_bad + div_bad)", show = "0元" }
 yield_div = { label = "股息率", expr = "div_base / price", show = "1%" }
 payout = { label = "基准分红占主业净利润", expr = "div_base / eps_core", show = "0%" }
-long_ret = { label = "按现价长期持有的年回报（推算）", expr = "(1 - g_base / roe_core) * eps_base / (price - holding_ps) + g_base", show = "1%" }
-r_even = { label = "基准情景刚好不亏时的要求回报", expr = "g_base + eps_base * (1 + g_base) * (1 - g_base / roe_core) / (price - div_base - holding_ps)", show = "1%" }
 bb_extra = { label = "未计入的回购大约可多带来的回报", expr = "(eps_base * (1 - g_base / roe_core) - div_base) / price * 100", show = "1个百分点" }
 core27 = { label = "基准情景未来四季主业净利润", expr = "eps_base * shares", show = "0亿" }
-ret27_a = { label = "利润达到最低券商预测时的回报", expr = "expected_return(price, np27_a / shares * pe_base * (1 + g_base) + holding_ps, div_base)", show = "+1%" }
-ret27_b = { label = "利润达到最高券商预测时的回报", expr = "expected_return(price, np27_b / shares * pe_base * (1 + g_base) + holding_ps, div_base)", show = "+1%" }
-net_cash = { label = "年中净现金（账面）", expr = "cash_h1 + fixed_income - debt_h1", show = "0亿" }
-cash_add = { label = "净现金一半单独算给股东时每股多出", expr = "(net_cash * 0.5 / shares) - net_int * (1 - tax) / shares * pe_base * (1 + g_base)", show = "0元" }
-fx_hit = { label = "汇率净损失若每半年重复，每股价值减少", expr = "fx_net * 2 * (1 - tax) / shares * pe_base * (1 + g_base)", show = "0元" }
-two_q_gm = { label = "去年四季度加今年一季度毛利率", expr = "1 - (quarter(2025, 4, 'operating_cost') + quarter(2026, 1, 'operating_cost')) / (quarter(2025, 4, 'revenue') + quarter(2026, 1, 'revenue'))", show = "1%" }
-two_q_base = { label = "去年四季度加今年一季度主业经营利润", expr = "op_25q4 + op_26q1", show = "0亿" }
-two_q_strong = { label = "转强界线", expr = "two_q_base * (1 + strong)", show = "0亿" }
-two_q_weak = { label = "转弱界线", expr = "two_q_base * (1 + weak)", show = "0亿" }
+long_ret = { label = "按现价买入、长期持有的年回报（账上现金只算利息）", expr = "(1 - g_base / roe_core) * eps_base / (price - holding_ps) + g_base", show = "1%" }
+long_full = { label = "按现价长期持有的年回报（多余现金马上全部分掉）", expr = "(1 - g_base / roe_core) * own_base / (price - side) + g_base", show = "1%" }
+long_div = { label = "按现价长期持有的年回报（只数分到手的红利）", expr = "div_base / price + g_base", show = "1%" }
+long_bad = { label = "长期增速只有1%时，按现价长期持有的年回报", expr = "(1 - g_bad / roe_core) * eps_base / (price - holding_ps) + g_bad", show = "1%" }
+buy_base = { label = "买入价：长期年回报够到要求", expr = "round((1 - g_base / roe_core) * eps_base / (r - g_base) + holding_ps)", show = "0元" }
+r_buy = { label = "在买入价买入的基准回报", expr = "expected_return(buy_base, v_base, div_base)", show = "0%" }
+r_buy_bad = { label = "在买入价买入的悲观回报", expr = "expected_return(buy_base, v_bad, div_bad)", show = "+0%" }
+cut_base = { label = "卖出价：按宽松要求估值、一年也不再赚钱", expr = "round(own_base * (1 + g_base) * (1 - g_base / roe_core) / (r_low - g_base) + side + div_base)", show = "0元" }
+long_cut = { label = "在卖出价上长期持有的年回报", expr = "(1 - g_base / roe_core) * eps_base / (cut_base - holding_ps) + g_base", show = "1%" }
+eps_up = { label = "全年主业经营利润增5%时的每股主业净利润", expr = "((op_ttm * (1 + strong) + extra) * (1 - tax) - minority) / shares", show = "2元" }
+eps_dn = { label = "全年主业经营利润降10%时的每股主业净利润", expr = "((op_ttm * (1 + weak) + extra) * (1 - tax) - minority) / shares", show = "2元" }
+buy_up = { label = "转强后的买入价", expr = "round((1 - g_base / roe_core) * eps_up / (r - g_base) + holding_ps)", show = "0元" }
+buy_dn = { label = "转弱后的买入价", expr = "round((1 - g_base / roe_core) * eps_dn / (r - g_base) + holding_ps)", show = "0元" }
+cut_up = { label = "转强后的卖出价", expr = "round((eps_up - int_ex) * (1 + g_base) * (1 - g_base / roe_core) / (r_low - g_base) + side + div_base)", show = "0元" }
+cut_dn = { label = "转弱后的卖出价", expr = "round((eps_dn - int_ex) * (1 + g_base) * (1 - g_base / roe_core) / (r_low - g_base) + side + div_bad)", show = "0元" }
+weak_abs = { label = "转弱界线的降幅", expr = "-weak", show = "0%" }
+q2_up = { label = "转强界线：明年二季度主业经营利润", expr = "op_26q2 * (1 + strong)", show = "0亿" }
+q2_dn = { label = "转弱界线：明年二季度主业经营利润", expr = "op_26q2 * (1 + weak)", show = "0亿" }
+q3_deriv = { label = "三季度对冲工具收益（估算）", expr = "nonrec_q3 - q3_fv + (deriv_a_q3 - deriv_l_q3) - (deriv_a_h1 - deriv_l_h1)", show = "0亿" }
+fx_9m = { label = "前三季度对冲后的汇率净损失（三季度为估算）", expr = "fx_net + fx_q3 - q3_deriv", show = "0亿" }
+eps_fx = { label = "汇率净损失每年照样发生时的每股主业净利润", expr = "own_base - fx_9m / 3 * 4 * (1 - tax) / shares", show = "2元" }
+eps_m = { label = "主业经营利润率回到2025年水平时的每股主业净利润", expr = "((pack['ttm']['revenue'] * (1 + rev_base) * opm_2025 + extra) * (1 - tax) - minority) / shares - int_ex", show = "2元" }
+g_3 = { label = "检验用：较高的长期增速", expr = "0.03", show = "1%" }
+c0_lo = { label = "多余现金一分不算：今天的合理价值下限", expr = "(eps_base) * (1 - g_base / roe_core) / (r_high - g_base) + holding_ps", show = "0元" }
+c0_hi = { label = "多余现金一分不算：今天的合理价值上限", expr = "(eps_base) * (1 - g_base / roe_core) / (r_low - g_base) + holding_ps", show = "0元" }
+m0_lo = { label = "利润率回到2025年水平：今天的合理价值下限", expr = "(eps_m) * (1 - g_base / roe_core) / (r_high - g_base) + side", show = "0元" }
+m0_hi = { label = "利润率回到2025年水平：今天的合理价值上限", expr = "(eps_m) * (1 - g_base / roe_core) / (r_low - g_base) + side", show = "0元" }
+fx_lo = { label = "汇率净损失每年照样发生：今天的合理价值下限", expr = "(eps_fx) * (1 - g_base / roe_core) / (r_high - g_base) + side", show = "0元" }
+fx_hi = { label = "汇率净损失每年照样发生：今天的合理价值上限", expr = "(eps_fx) * (1 - g_base / roe_core) / (r_low - g_base) + side", show = "0元" }
+g3_lo = { label = "长期增速3%：今天的合理价值下限", expr = "(own_base) * (1 - g_3 / roe_core) / (r_high - g_3) + side", show = "0元" }
+g3_hi = { label = "长期增速3%：今天的合理价值上限", expr = "(own_base) * (1 - g_3 / roe_core) / (r_low - g_3) + side", show = "0元" }
+ret27_lo = { label = "利润达到券商预测最低值时的一年回报", expr = "expected_return(price, (np27_lo / shares - int_ex) * pe_base * (1 + g_base) + side, div_base)", show = "+0%" }
+ret27_mid = { label = "利润达到券商预测平均值时的一年回报", expr = "expected_return(price, (np27_mid / shares - int_ex) * pe_base * (1 + g_base) + side, div_base)", show = "+0%" }
+core_gap = { label = "基准利润比券商平均预测低", expr = "1 - core27 / np27_mid", show = "0%" }
+fcf_ttm = { label = "近四季自由现金流", expr = "pack['ttm']['operating_cash_flow'] - pack['ttm']['capex']", show = "0亿" }
+div_need = { label = "未来一年分红需要的钱", expr = "div_base * shares", show = "0亿" }
+pay_drop = { label = "三季度应付账款单季减少", expr = "quarter(2026, 2, 'payables') - quarter(2026, 3, 'payables')", show = "0亿" }
+pay_drop_ly = { label = "去年三季度应付账款单季减少", expr = "quarter(2025, 2, 'payables') - quarter(2025, 3, 'payables')", show = "0亿" }
+adv_q3 = { label = "三季度末合同负债", expr = "quarter(2026, 3, 'contract_liability')", show = "0亿" }
+adv_g = { label = "三季度末合同负债同比", expr = "growth(quarter(2026, 3, 'contract_liability'), quarter(2025, 3, 'contract_liability'))", show = "0%" }
 div_final = { label = "2025年度年末每股分红", expr = "pack['datasets']['dividends']['rows'][1]['每10股派现（元，含税）'] / 10", show = "1元" }
-div_mid = { label = "2026年中期每股分红", expr = "pack['datasets']['dividends']['rows'][0]['每10股派现（元，含税）'] / 10", show = "1元" }
-bb_amt = { label = "本轮回购金额", expr = "pack['datasets']['repurchases']['rows'][0]['已回购金额（元）']", show = "0亿" }
+cut_dn_x = { label = "转弱后的卖出价（扣掉年末分红）", expr = "cut_dn - div_final", show = "0元" }
+buy_base_x = { label = "买入价（扣掉年末分红）", expr = "buy_base - div_final", show = "0元" }
+buy_up_x = { label = "转强后的买入价（扣掉年末分红）", expr = "buy_up - div_final", show = "0元" }
 bb_sh = { label = "本轮注销股数", expr = "pack['datasets']['repurchases']['rows'][0]['已回购股数（股）'] / 1e8", show = "2亿股" }
 bb_pct = { label = "本轮注销占原总股本", expr = "bb_sh * 1e8 / (shares + bb_sh * 1e8)", show = "1%" }
 gp_down = { label = "前三季度毛利同比减少", expr = "-gp_up", show = "1亿" }
@@ -827,22 +992,22 @@ h_swing = { label = "上半年汇率加对冲的去年同期净收益", expr = "
 cb1_pct = { label = "2027年到期部分转股占现有总股本", expr = "cb1_hkd / cb1_px / shares", show = "1%" }
 cb_pct = { label = "可转债全部转股占现有总股本", expr = "cb_shares / shares", show = "1%" }
 holder = { label = "控股股东持股", expr = "pack['datasets']['controller']['rows'][0]['持股（%）'] / 100", show = "1%" }
-payout_25 = { label = "2025年度分红加回购占归母净利润", expr = "(div_cash_25 + bb_cash_25) / np_25", show = "0%" }
-s75_bad = { label = "年回报7.5%、长期增速1.0%时一年后的每股价值", expr = "eps_base * (1 + g_bad) * (1 - g_bad / roe_core) / (0.075 - g_bad) + holding_ps", show = "0元" }
-s75_base = { label = "年回报7.5%、长期增速2.5%时一年后的每股价值", expr = "eps_base * (1 + g_base) * (1 - g_base / roe_core) / (0.075 - g_base) + holding_ps", show = "0元" }
-s75_good = { label = "年回报7.5%、长期增速3.5%时一年后的每股价值", expr = "eps_base * (1 + g_good) * (1 - g_good / roe_core) / (0.075 - g_good) + holding_ps", show = "0元" }
-s80_bad = { label = "年回报8.0%、长期增速1.0%时一年后的每股价值", expr = "eps_base * (1 + g_bad) * (1 - g_bad / roe_core) / (0.08 - g_bad) + holding_ps", show = "0元" }
-s80_base = { label = "年回报8.0%、长期增速2.5%时一年后的每股价值", expr = "eps_base * (1 + g_base) * (1 - g_base / roe_core) / (0.08 - g_base) + holding_ps", show = "0元" }
-s80_good = { label = "年回报8.0%、长期增速3.5%时一年后的每股价值", expr = "eps_base * (1 + g_good) * (1 - g_good / roe_core) / (0.08 - g_good) + holding_ps", show = "0元" }
-s85_bad = { label = "年回报8.5%、长期增速1.0%时一年后的每股价值", expr = "eps_base * (1 + g_bad) * (1 - g_bad / roe_core) / (0.085 - g_bad) + holding_ps", show = "0元" }
-s85_base = { label = "年回报8.5%、长期增速2.5%时一年后的每股价值", expr = "eps_base * (1 + g_base) * (1 - g_base / roe_core) / (0.085 - g_base) + holding_ps", show = "0元" }
-s85_good = { label = "年回报8.5%、长期增速3.5%时一年后的每股价值", expr = "eps_base * (1 + g_good) * (1 - g_good / roe_core) / (0.085 - g_good) + holding_ps", show = "0元" }
-s90_bad = { label = "年回报9.0%、长期增速1.0%时一年后的每股价值", expr = "eps_base * (1 + g_bad) * (1 - g_bad / roe_core) / (0.09 - g_bad) + holding_ps", show = "0元" }
-s90_base = { label = "年回报9.0%、长期增速2.5%时一年后的每股价值", expr = "eps_base * (1 + g_base) * (1 - g_base / roe_core) / (0.09 - g_base) + holding_ps", show = "0元" }
-s90_good = { label = "年回报9.0%、长期增速3.5%时一年后的每股价值", expr = "eps_base * (1 + g_good) * (1 - g_good / roe_core) / (0.09 - g_good) + holding_ps", show = "0元" }
-s95_bad = { label = "年回报9.5%、长期增速1.0%时一年后的每股价值", expr = "eps_base * (1 + g_bad) * (1 - g_bad / roe_core) / (0.095 - g_bad) + holding_ps", show = "0元" }
-s95_base = { label = "年回报9.5%、长期增速2.5%时一年后的每股价值", expr = "eps_base * (1 + g_base) * (1 - g_base / roe_core) / (0.095 - g_base) + holding_ps", show = "0元" }
-s95_good = { label = "年回报9.5%、长期增速3.5%时一年后的每股价值", expr = "eps_base * (1 + g_good) * (1 - g_good / roe_core) / (0.095 - g_good) + holding_ps", show = "0元" }
+payout_25 = { label = "2025年度分红加注销的回购占归母净利润", expr = "(div_cash_25 + bb_cancel_25) / np_25", show = "0%" }
+s75_bad = { label = "年回报7.5%、长期增速1.0%时今天的每股价值", expr = "own_base * (1 - g_bad / roe_core) / (0.075 - g_bad) + side", show = "0元" }
+s75_base = { label = "年回报7.5%、长期增速2.5%时今天的每股价值", expr = "own_base * (1 - g_base / roe_core) / (0.075 - g_base) + side", show = "0元" }
+s75_good = { label = "年回报7.5%、长期增速3.5%时今天的每股价值", expr = "own_base * (1 - g_good / roe_core) / (0.075 - g_good) + side", show = "0元" }
+s80_bad = { label = "年回报8.0%、长期增速1.0%时今天的每股价值", expr = "own_base * (1 - g_bad / roe_core) / (0.08 - g_bad) + side", show = "0元" }
+s80_base = { label = "年回报8.0%、长期增速2.5%时今天的每股价值", expr = "own_base * (1 - g_base / roe_core) / (0.08 - g_base) + side", show = "0元" }
+s80_good = { label = "年回报8.0%、长期增速3.5%时今天的每股价值", expr = "own_base * (1 - g_good / roe_core) / (0.08 - g_good) + side", show = "0元" }
+s85_bad = { label = "年回报8.5%、长期增速1.0%时今天的每股价值", expr = "own_base * (1 - g_bad / roe_core) / (0.085 - g_bad) + side", show = "0元" }
+s85_base = { label = "年回报8.5%、长期增速2.5%时今天的每股价值", expr = "own_base * (1 - g_base / roe_core) / (0.085 - g_base) + side", show = "0元" }
+s85_good = { label = "年回报8.5%、长期增速3.5%时今天的每股价值", expr = "own_base * (1 - g_good / roe_core) / (0.085 - g_good) + side", show = "0元" }
+s90_bad = { label = "年回报9.0%、长期增速1.0%时今天的每股价值", expr = "own_base * (1 - g_bad / roe_core) / (0.09 - g_bad) + side", show = "0元" }
+s90_base = { label = "年回报9.0%、长期增速2.5%时今天的每股价值", expr = "own_base * (1 - g_base / roe_core) / (0.09 - g_base) + side", show = "0元" }
+s90_good = { label = "年回报9.0%、长期增速3.5%时今天的每股价值", expr = "own_base * (1 - g_good / roe_core) / (0.09 - g_good) + side", show = "0元" }
+s95_bad = { label = "年回报9.5%、长期增速1.0%时今天的每股价值", expr = "own_base * (1 - g_bad / roe_core) / (0.095 - g_bad) + side", show = "0元" }
+s95_base = { label = "年回报9.5%、长期增速2.5%时今天的每股价值", expr = "own_base * (1 - g_base / roe_core) / (0.095 - g_base) + side", show = "0元" }
+s95_good = { label = "年回报9.5%、长期增速3.5%时今天的每股价值", expr = "own_base * (1 - g_good / roe_core) / (0.095 - g_good) + side", show = "0元" }
 
 # ---------- 图 ----------
 [charts]
@@ -853,14 +1018,20 @@ pe = "multiple_history('近五年市盈率（按归母净利润，月末）', [(
 # ---------- 结论 ----------
 [conclusion]
 rating = "中性"
-headline = "好公司，但价格已在合理区间上沿，主业又出现下滑"
-summary = "三季度归母净利润增长 {{np_q3_g}}，很可能主要来自参股公司上市的账面浮盈；只看卖产品的主业经营利润，当季下降 {{op_q3_drop}}。表面市盈率 {{pe_head}}，按主业利润算是 {{pe_core}}。基准情景一年后连分红算小亏，但亏损幅度小于估值本身的误差，分红又稳，所以不值得追，也不必急着卖。"
-waiting = "明年四月底的年报和一季报。要看清三季度的下滑是需求变差，还是公司主动让经销商少压货：把四季度和一季度的主业经营利润相加，对照去年同期的 {{two_q_base}}，同时看毛利率。"
+headline = "好公司，但价格不便宜，主业又出现下滑：有的拿着，没买的等"
+summary = "三季度归母净利润增长 {{np_q3_g}}，很可能主要来自所持长鑫科技上市后的账面浮盈；只看卖产品的主业经营利润，当季下降 {{op_q3_drop}}。现价在合理区间里偏上的位置：未来一年大概只赚 {{ret_base|1%}}，不值得追；长期拿着每年约 {{long_ret}}，也不必急着卖。"
 value_low = "v_low"
 value_high = "v_high"
+value_note = "主业利润乘合理市盈率，再加所持上市股权（每股 {{holding_ps}}）和多余现金（每股 {{excess_ps}}）；两头分别按每年要赚 {{r_high}} 和 {{r_low}} 算"
 return = "ret_base"
-holding = "继续持有收息，不加仓。涨到 {{cut_base}} 以上，卖出三分之一。明年四月底，若两季主业经营利润低于 {{two_q_weak}}，且毛利率也低于去年同期的 {{two_q_gm}}，只要股价仍在 {{cut_bad}} 以上就卖三分之一；只有利润低、毛利率没降，先不动，等八月底的中报。"
-new_money = "现在不买。跌到 {{buy_base}} 以下，先买计划金额的一半；四月底没有出现上述利润和毛利率双降，再买另一半。若两季利润高于 {{two_q_strong}}，买入价放宽到 {{buy_good}}。以上价位在除息后都要减去每股分红。"
+long_return = "long_ret"
+long_note = "靠分红、回购和每年 {{g_base}} 的增长，账上现金只算利息。只数分到手的红利是 {{long_div}}，多余现金马上全分是 {{long_full}}；长期只增 {{g_bad}} 的话，降到 {{long_bad}}"
+hurdle = "r"
+hurdle_note = "国债约 {{bond}}，再加约七个百分点：内需在收缩，海外占收入 {{over_share}}，利润受汇率和铜价影响"
+why = "现价还在合理区间里，没有便宜可占，也没有贵到该卖。长期回报比要求的 {{r}} 少半个多点，所以现在不该新买；已经持有的不减，是因为三季度的下滑可能只是公司主动少压货，要到八月底才分得清，而长期回报仍远高于国债。这个中性偏向偏空：利润率、汇率、多余现金，任何一样往坏走，现价就偏贵。"
+holding = "继续拿着收息，不加仓。涨到 {{cut_base}} 以上，卖出三分之一：到那里长期年回报只剩 {{long_cut}}，一年里按宽松的估值也赚不到钱。明年八月底看中报：二季度主业经营利润低于 {{q2_dn}}，说明需求真的变差，股价在 {{cut_dn_x}} 以上就卖三分之一。"
+new_money = "现在不买。跌到 {{buy_base}} 以下，先买计划金额的一半：到那里长期年回报才够 {{r}}，基准情景一年约赚 {{r_buy}}，悲观情景是 {{r_buy_bad}}。另一半等八月底中报没有转弱，在 {{buy_base_x}} 以下再买；二季度主业经营利润若高于 {{q2_up}}，买入价提到 {{buy_up_x}}。八月底的价位都已扣掉年中要除息的 {{div_final}} 分红。"
+waiting = "明年八月底的中报。公司取消了让经销商淡季集中进货的做法，影响预计到明年一季度，所以四月底的年报和一季报还分不清是需求变差还是少压货，二季度才是第一个干净的季度，去年同期主业经营利润是 {{op_26q2}}。三月底的年报先有个准备：里面会计入所持股票的下跌，全年账面利润同比可能在 {{fy_lo}} 到 {{fy_hi}} 之间，这不代表主业变坏。"
 
 [[conclusion.scenarios]]
 name = "基准"
