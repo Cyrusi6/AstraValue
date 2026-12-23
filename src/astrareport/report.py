@@ -17,8 +17,8 @@ from .layout import build, fill
 from .pdf import html_to_pdf
 
 
-def make(folder: Path, data_root: Path = Path("data")) -> tuple[Path, list[str], list[str]]:
-    """返回（网页路径，必须改的问题，提醒）。有问题时只出网页方便改稿，并删掉旧 PDF，免得误用。"""
+def make(folder: Path, data_root: Path = Path("data"), pdf: bool = True) -> tuple[Path, list[str], list[str]]:
+    """返回（网页路径，必须改的问题，提醒）。有问题或不要 PDF 时只出网页方便改稿，并删掉旧 PDF，免得误用。"""
     spec, numbers, pack = load(folder, data_root / folder.resolve().name)
     text = (folder / "研报.md").read_text("utf-8")
     html = build(spec, text, numbers, pack, folder / "图")
@@ -30,7 +30,7 @@ def make(folder: Path, data_root: Path = Path("data")) -> tuple[Path, list[str],
     summary = folder / "摘要.json"
     for old in (page.with_suffix(".pdf"), summary):
         old.unlink(missing_ok=True)
-    if not problems:
+    if pdf and not problems:
         html_to_pdf(page, page.with_suffix(".pdf"))
         summary.write_text(json.dumps(brief(spec, numbers, pack) | {"page": page.name}, ensure_ascii=False, indent=1), "utf-8")
     return page, problems, notes
@@ -51,9 +51,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="astrareport.report", description="由假设和正文生成研报网页和 PDF")
     parser.add_argument("folder", type=Path, help="研报文件夹，名字和 data 下的资料包一致")
     parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--no-pdf", action="store_true", help="只出网页并检查；受限环境里打不开浏览器时用")
     args = parser.parse_args(argv)
     try:
-        page, problems, notes = make(args.folder, args.data)
+        page, problems, notes = make(args.folder, args.data, not args.no_pdf)
     except ReportError as exc:
         print(f"停下了：{exc}")
         return 1
@@ -61,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
         print("提醒：" + line)
     for line in problems:
         print("要改：" + line)
-    print(f"网页：{page.resolve()}" + ("\n检查没通过，未生成 PDF" if problems else f"\nPDF：{page.with_suffix('.pdf').resolve()}"))
+    print(f"网页：{page.resolve()}" + ("\n检查没通过，未生成 PDF" if problems else "\n检查通过，按要求没有生成 PDF" if args.no_pdf else f"\nPDF：{page.with_suffix('.pdf').resolve()}"))
     return 1 if problems else 0
 
 

@@ -142,6 +142,12 @@ def test_bad_reports_are_caught(run, toml, body, message):
     assert not page.with_suffix(".pdf").exists() and not (page.parent / "摘要.json").exists()
 
 
+def test_no_pdf_only_checks(tmp_path):
+    out = write(tmp_path)
+    assert report.main([str(out), "--data", str(tmp_path / "data"), "--no-pdf"]) == 0
+    assert (out / "甲研报.html").exists() and not (out / "甲研报.pdf").exists() and not (out / "摘要.json").exists()
+
+
 def test_price_gap_says_dear_cheap_or_inside():
     assert layout.price_gap(110, 80, 100)[0] == "贵 10.0%—37.5%" and layout.price_gap(60, 80, 100)[0] == "便宜 25.0%—40.0%"
     assert layout.price_gap(90, 80, 100) == ("在合理区间内", "比下限贵 12.5%，比上限便宜 10.0%")
