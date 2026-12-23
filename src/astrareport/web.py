@@ -1,0 +1,98 @@
+"""本机网页：python -m astrareport.web
+
+只监听这台电脑（127.0.0.1），别的机器打不开。网页文件在 page/ 里，数据来自研报文件夹，股价每次打开时现查。
+"""
+from __future__ import annotations
+
+import argparse
+import socket
+import sys
+import threading
+import webbrowser
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from . import shelf
+from .company import Company
+from .http import FetchError, Http
+from .market import fetch_live
+
+PAGE = Path(__file__).parent / "page"
+
+
+def create_app(root: Path, live=fetch_live) -> FastAPI:
+    app = FastAPI(title="AstraReport", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])  # 不让别的网站借浏览器来读
+    app.mount("/page", StaticFiles(directory=PAGE), name="page")
+
+    def find(code: str) -> dict:
+        for item in shelf.reports(root):
+            if item["code"] == code:
+                return item
+        raise HTTPException(404, "没有这家公司的研报")
+
+    @app.get("/")
+    def home():
+        return FileResponse(PAGE / "home.html")
+
+    @app.get("/read/{code}")
+    def read(code: str):
+        find(code)
+        return FileResponse(PAGE / "read.html")
+
+    @app.get("/api/reports")
+    def list_reports():
+        return shelf.reports(root)
+
+    @app.get("/api/reports/{code}")
+    def one_report(code: str):
+        item = find(code)
+        return item | {"history": shelf.history(root, root / "output" / item["folder"])}
+
+    @app.get("/api/prices")
+    def prices():
+        """现价，以及离买卖价位多远。取不到就如实说，网页改用写稿那天的股价。"""
+        items = shelf.reports(root)
+        try:
+            now = live(Http(root / "data" / "_搜索"), [Company(x["code"], x["name"]) for x in items])
+        except (FetchError, ValueError, IndexError) as exc:
+            raise HTTPException(502, f"现价没取到：{exc}") from exc
+        return {x["code"]: now[x["code"]] | shelf.position(now[x["code"]]["price"], x["buy"], x["sell"]) for x in items if x["code"] in now}
+
+    @app.get("/files/{code}.{kind}")
+    def files(code: str, kind: str):
+        item = find(code)
+        if kind not in ("html", "pdf"):
+            raise HTTPException(404, "没有这个文件")
+        path = (root / "output" / item["folder"] / item["page"]).with_suffix("." + kind)
+        return FileResponse(path, filename=path.name, content_disposition_type="inline")
+
+    return app
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(prog="astrareport.web", description="打开本机网页")
+    parser.add_argument("--root", type=Path, default=Path("."), help="项目根目录，默认当前目录")
+    parser.add_argument("--port", type=int, default=8760)
+    parser.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
+    args = parser.parse_args(argv)
+    address = f"http://127.0.0.1:{args.port}"
+    with socket.socket() as probe:
+        if probe.connect_ex(("127.0.0.1", args.port)) == 0:
+            print(f"{address} 已经在用，网页多半已经开着，直接打开它就行。要另开一个，用 --port 换个端口。")
+            return 1
+    print(f"网页地址：{address}　关掉这个窗口或按 Ctrl+C 就停止。")
+    if not args.no_open:
+        threading.Timer(1, webbrowser.open, [address]).start()
+    uvicorn.run(create_app(args.root.resolve()), host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

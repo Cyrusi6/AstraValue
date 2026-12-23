@@ -1,0 +1,46 @@
+// 两个页面共用：取数据、写文字、画现价和买卖价位的位置。文字一律用 textContent 写入，不当网页代码执行。
+
+async function get(url) {
+  const reply = await fetch(url, { cache: "no-store" });
+  const data = await reply.json();
+  if (!reply.ok) throw new Error(data.detail || "没有取到");
+  return data;
+}
+
+function add(parent, tag, className, text) {
+  const element = parent.appendChild(document.createElement(tag));
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+const yuan = (x) => x.toLocaleString("zh-CN", { maximumFractionDigits: 2 }) + " 元";
+const percent = (x) => Math.abs(x * 100).toFixed(1) + "%";
+const deadline = (day) => day.slice(0, 4) + " 年 " + Number(day.slice(5, 7)) + " 月 " + Number(day.slice(8)) + " 日";
+
+// 左边一段是买入区，右边一段是卖出区，圆点是现价。
+function drawBar(parent, report, price, label) {
+  const low = Math.min(report.buy, price), high = Math.max(report.sell, price), pad = (high - low) * 0.25;
+  const at = (x) => ((x - low + pad) / (high - low + 2 * pad)) * 100;
+  const bar = add(parent, "div", "bar");
+  bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", `${label} ${yuan(price)}，${yuan(report.buy)}以下可以买，${yuan(report.sell)}以上开始卖`);
+  add(bar, "i", "buy").style.width = at(report.buy) + "%";
+  add(bar, "i", "sell").style.width = 100 - at(report.sell) + "%";
+  add(bar, "b").style.left = at(price) + "%";
+  const mark = (name, x, text) => {
+    const span = add(bar, "span", name, text);
+    span.style.left = at(x) + "%";
+    span.style.transform = `translateX(-${at(x)}%)`; // 越靠边越往里收，不会超出卡片
+  };
+  mark("now", price, `${label} ${yuan(price)}`);
+  mark("buy", report.buy, `${yuan(report.buy)}以下买`);
+  mark("sell", report.sell, `${yuan(report.sell)}以上卖`);
+}
+
+// 一句话说清现在处在什么位置。
+function signal(now) {
+  if (now.state === "buy") return "到买入价了。买之前先看研报里写的条件是否还成立。";
+  if (now.state === "sell") return "到卖出价了。卖之前先看研报里写的条件和数量。";
+  return `再跌 ${percent(now.to_buy)} 到买入价，再涨 ${percent(now.to_sell)} 到卖出价`;
+}

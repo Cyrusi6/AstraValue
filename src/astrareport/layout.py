@@ -128,7 +128,7 @@ def build(spec: dict, text: str, numbers: dict[str, Number], pack: dict, image_d
     title = f"{company['name']}（{company['code']}）投资研究报告"
     images = draw_charts(spec, numbers, pack, image_dir)
     body, _, extra = text.partition("\n## 附录")
-    return (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{escape(title)}</title>'
+    return (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><base target="_blank"><title>{escape(title)}</title>'
             f'<style>{STYLE}</style><main><h1>{escape(title)}</h1><p class="muted">{pack["fetched_on"]}　股价和市值截至 {pack["quote"]["date"]}</p>'
             f'{conclusion(spec["conclusion"], numbers, pack)}<article>{to_html(body, numbers, images)}</article>'
             f'<section class="appendix"><h2>附录</h2>{to_html(extra, numbers, images)}{appendix(numbers, pack)}</section></main></html>')

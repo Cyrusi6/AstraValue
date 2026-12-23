@@ -33,6 +33,8 @@ value = { label = "价值", expr = "multiple(eps, pe)", show = "元" }
 high = { label = "上限", expr = "value * 1.2", show = "元" }
 back = { label = "回报", expr = "expected_return(pack['quote']['price'], value)", show = "+%" }
 long = { label = "长期年回报", expr = "implied_return(pack['quote']['price'], lambda r: eps / r, 0)", show = "%" }
+low = { label = "买入价", expr = "value * 0.7", show = "元" }
+top = { label = "卖出价", expr = "value * 1.3", show = "元" }
 need = { label = "至少该赚", expr = "0.05", show = "%" }
 [charts]
 bars = "compare('对比', [('现价', pack['quote']['price']), ('价值', value)], '元')"
@@ -41,8 +43,11 @@ rating = "中性"
 headline = "价值 {{value}}"
 summary = "一句话"
 waiting = "等批价"
-holding = "持有"
-new_money = "等待"
+new_money = "{{low}}以下买"
+holding = "{{top}}以上卖"
+buy = "low"
+sell = "top"
+watch = [{ date = 2027-08-31, what = "中报" }, { date = 2027-04-30, what = "年报，价值 {{value}}" }]
 value_low = "value"
 value_high = "high"
 return = "back"
@@ -90,6 +95,9 @@ def test_good_report_passes_and_one_assumption_moves_everything(run):
     html = page.read_text("utf-8")
     assert problems == [] and page.with_suffix(".pdf").exists()
     assert "值 100元" in html and "价值 100元</figcaption>" in html and "+25.0%" in html and "0.30亿元" in html
+    brief = json.loads((page.parent / "摘要.json").read_text("utf-8"))
+    assert (brief["buy"], brief["sell"], brief["rating"], brief["return"]) == (70, 130, "中性", "+25.0%")
+    assert [w["date"] for w in brief["watch"]] == ["2027-04-30", "2027-08-31"] and brief["watch"][0]["what"] == "年报，价值 100元"
     assert "80.00元" in html and "便宜 20.0%—33.3%" in html and "6.2%" in html and "为什么是中性：" in html
     assert "b=1&amp;c=2" in html and "src=\"data:image/png" in html
     html = run(TOML.replace("value = 20", "value = 30"))[0].read_text("utf-8")
@@ -114,7 +122,11 @@ def test_unknown_slot_stops(run):
     (TOML.replace('"中性"', '"谨慎偏空"'), BODY, "评级"),
     (TOML.replace('waiting = "等批价"', ""), BODY, "在等什么"),
     (TOML.replace('why = "便宜但看不清"', ""), BODY, "why"),
-    (TOML.replace('holding = "持有"', ""), BODY, "holding"),
+    (TOML.replace('holding = "{{top}}以上卖"', ""), BODY, "holding"),
+    (TOML.replace('buy = "low"', ""), BODY, "缺少 buy"),
+    (TOML.replace('buy = "low"', 'buy = "high"'), BODY, "没有写出 buy"),
+    (TOML.replace("value * 0.7", "value * 1.4"), BODY, "买入价不小于卖出价"),
+    (TOML.replace("date = 2027-08-31", 'date = "明年八月"'), BODY, "watch"),
     (TOML.replace('long_return = "long"', ""), BODY, "long_return"),
     (TOML.replace('hurdle = "need"', 'hurdle = "8%"'), BODY, "定义过的数字"),
     (TOML, BODY + "字" * 3900, "超过 4000 字"),
@@ -123,11 +135,11 @@ def test_unknown_slot_stops(run):
     (TOML, BODY + "\n\n由 GPT-5 撰写", "内部信息"),
     (TOML, BODY + "\n\n毛利率 91.2%，增长三倍", "没有出处的数字：91.2%"),
     (TOML.replace("等批价", "等批价到 1700 元"), BODY, "1700"),
-], ids=["steps", "rating", "waiting", "why", "holding", "long", "undefined", "too_long", "risk_long", "risk_twice", "internal", "bare", "bare_top"])
+], ids=["steps", "rating", "waiting", "why", "holding", "no_buy", "other_buy", "buy_above_sell", "watch", "long", "undefined", "too_long", "risk_long", "risk_twice", "internal", "bare", "bare_top"])
 def test_bad_reports_are_caught(run, toml, body, message):
     page, problems, _ = run(toml, body)
     assert any(message in p for p in problems), problems
-    assert not page.with_suffix(".pdf").exists()
+    assert not page.with_suffix(".pdf").exists() and not (page.parent / "摘要.json").exists()
 
 
 def test_price_gap_says_dear_cheap_or_inside():

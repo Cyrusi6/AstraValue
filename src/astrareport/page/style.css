@@ -1,0 +1,47 @@
+/* 两个页面共用的样式。蓝绿色表示买入一侧，橙色表示卖出一侧。 */
+:root { --ink: #1d2329; --soft: #636c75; --line: #dde3e6; --main: #225b72; --buy: #2a7f8e; --sell: #c0702a; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.7 "Microsoft YaHei", sans-serif; color: var(--ink); background: #f4f6f7; font-variant-numeric: tabular-nums; }
+a { color: var(--main); }
+h1, h2, p { margin: 0; }
+.soft { color: var(--soft); font-size: 13px; }
+.rating { background: var(--main); color: #fff; font-size: 13px; padding: 2px 10px; border-radius: 3px; white-space: nowrap; }
+.draft { border: 1px solid var(--line); color: var(--soft); font-size: 12px; padding: 1px 8px; border-radius: 3px; white-space: nowrap; }
+.button { display: inline-block; border: 1px solid var(--main); color: var(--main); background: #fff; text-decoration: none; padding: 4px 14px; border-radius: 4px; white-space: nowrap; }
+.button:hover { background: #eaf0f3; }
+.button:focus-visible, a:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+.warn { background: #fbf1e7; border-left: 3px solid var(--sell); padding: 6px 12px; font-size: 14px; }
+
+.home { max-width: 860px; margin: auto; padding: 32px 22px 60px; }
+.home header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+.home h1 { font-size: 24px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 18px 22px; margin-bottom: 14px; }
+.card.hit { border-color: var(--sell); }
+.card.hit.buy { border-color: var(--buy); }
+.card .head { display: flex; align-items: center; gap: 10px; }
+.card h2 { font-size: 19px; }
+.card .button { margin-left: auto; }
+.card .headline { margin: 4px 0 0; }
+.card .signal { font-weight: 700; margin: 4px 0 8px; }
+.card .warn { margin: 10px 0 0; }
+
+.bar { position: relative; height: 6px; border-radius: 3px; background: #e3e8eb; margin: 38px 0 36px; }
+.bar i { position: absolute; top: 0; height: 6px; }
+.bar i.buy { left: 0; background: var(--buy); border-radius: 3px 0 0 3px; }
+.bar i.sell { right: 0; background: var(--sell); border-radius: 0 3px 3px 0; }
+.bar b { position: absolute; top: -5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; }
+.bar span { position: absolute; font-size: 13px; line-height: 1.4; white-space: nowrap; }
+.bar span.now { bottom: 14px; font-weight: 700; }
+.bar span.buy { top: 14px; color: var(--buy); }
+.bar span.sell { top: 14px; color: var(--sell); }
+
+.reader { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: 100vh; }
+.reader iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.side { border-left: 1px solid var(--line); padding: 20px; overflow-y: auto; }
+.side .head { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; }
+.side h1 { font-size: 20px; }
+.side h2 { font-size: 15px; color: var(--main); margin: 24px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.side .button { margin-top: 12px; }
+.side li { margin-bottom: 8px; font-size: 14px; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side li.due { border-left: 3px solid var(--sell); padding-left: 9px; }

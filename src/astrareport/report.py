@@ -1,6 +1,7 @@
 """出研报：python -m astrareport.report output/公司文件夹
 
-文件夹里要先有 假设.toml 和 研报.md；算数、画图、排版、检查都通过后，写出同内容的网页和 PDF。
+文件夹里要先有 假设.toml 和 研报.md；算数、画图、排版、检查都通过后，写出同内容的网页和 PDF，
+以及给本机网页首页用的 摘要.json。
 """
 from __future__ import annotations
 
@@ -10,9 +11,9 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from .calc import ReportError, load
+from .calc import Number, ReportError, load
 from .check import check
-from .layout import build
+from .layout import build, fill
 from .pdf import html_to_pdf
 
 
@@ -26,10 +27,23 @@ def make(folder: Path, data_root: Path = Path("data")) -> tuple[Path, list[str],
     page.write_text(html, "utf-8")
     table = [asdict(x) | {"display": x.text()} for x in numbers.values()]
     (folder / "数字.json").write_text(json.dumps(table, ensure_ascii=False, indent=1), "utf-8")  # 给审稿的人核对
-    page.with_suffix(".pdf").unlink(missing_ok=True)
+    summary = folder / "摘要.json"
+    for old in (page.with_suffix(".pdf"), summary):
+        old.unlink(missing_ok=True)
     if not problems:
         html_to_pdf(page, page.with_suffix(".pdf"))
+        summary.write_text(json.dumps(brief(spec, numbers, pack) | {"page": page.name}, ensure_ascii=False, indent=1), "utf-8")
     return page, problems, notes
+
+
+def brief(spec: dict, numbers: dict[str, Number], pack: dict) -> dict:
+    """首页一张卡片要用的内容。买卖价位取研报里显示的数，免得网页和研报差几角钱。"""
+    c, quote = spec["conclusion"], pack["quote"]
+    shown = lambda key: float(numbers[c[key]].text().removesuffix("元").replace(",", ""))
+    watch = sorted(({"date": w["date"].isoformat(), "what": fill(w["what"], numbers)} for w in c["watch"]), key=lambda w: w["date"])
+    return {"code": pack["company"]["code"], "name": pack["company"]["name"], "date": quote["date"], "price": quote["price"],
+            "rating": c["rating"], "headline": fill(c["headline"], numbers), "buy": shown("buy"), "sell": shown("sell"),
+            **{key: numbers[c[key]].text() for key in ("value_low", "value_high", "return", "long_return", "hurdle")}, "watch": watch}
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import re
+from datetime import date
 from html import unescape
 
 import fitz
@@ -12,7 +13,7 @@ from .layout import CHART, SLOT, fill
 
 STEPS = ["公司业务与商业模式", "财务报表分析", "公司治理与管理层", "资本行为", "估值分析", "核心驱动与风险", "行业情况", "情景假设与结论"]
 RATINGS = ("偏多", "中性", "偏空")
-NUMBERS = ("value_low", "value_high", "return", "long_return", "hurdle")  # 每份都列的几项，填数字的名字
+NUMBERS = ("value_low", "value_high", "return", "long_return", "hurdle", "buy", "sell")  # 每份都要有的几项，填数字的名字
 WORDS = ("headline", "summary", "value_note", "long_note", "hurdle_note", "why", "holding", "new_money")
 INTERNAL = re.compile(r"GPT|Claude|Codex|Gemini|Opus|Sonnet|DeepSeek|Qwen|语言模型|大模型|提示词|资料包|pack\.json|\.toml|RPT_\w+|TODO|待补|\{\{|\}\}|\bNone\b|\bnan\b", re.I)
 RISK_TITLE, RISK_LIMIT, LIMIT = "风险与反证", 300, 4000
@@ -40,6 +41,14 @@ def check(spec: dict, text: str, numbers: dict[str, Number], html: str) -> tuple
     if {c.get("value_low"), c.get("value_high")} <= set(numbers) and numbers[c["value_low"]].value >= numbers[c["value_high"]].value:
         problems.append("合理价值区间的下限不小于上限")
 
+    if {c.get("buy"), c.get("sell")} <= set(numbers) and numbers[c["buy"]].value >= numbers[c["sell"]].value:
+        problems.append("买入价不小于卖出价")
+    for key, words, who in (("buy", "new_money", "新增资金"), ("sell", "holding", "已有持仓")):
+        if c.get(key) in numbers and c[key] not in {m[1] for m in SLOT.finditer(c.get(words, ""))}:
+            problems.append(f"{who}里没有写出 {key} 填的价位 {c[key]}")
+    if not c.get("watch") or not all(type(w.get("date")) is date and w.get("what") for w in c["watch"]):
+        problems.append("结论的 watch 至少要有一条，每条写 date（不加引号的日期）和 what")
+
     risks = re.findall(rf"^#+ [^\n]*{RISK_TITLE}[^\n]*\n(.*?)(?=^#|\Z)", text, re.M | re.S)
     if len(risks) != 1:
         problems.append(f"“{RISK_TITLE}”要有且只有一处，现在有 {len(risks)} 处")
@@ -62,7 +71,7 @@ def check(spec: dict, text: str, numbers: dict[str, Number], html: str) -> tuple
     problems += [f"正文混入内部信息：{word}" for word in sorted(set(INTERNAL.findall(visible)))]
 
     said = text + "\n" + "\n".join([str(c.get(k, "")) for k in (*WORDS, "waiting")]
-                                   + [s["what"] for s in c.get("scenarios", [])])
+                                   + [x.get("what", "") for x in c.get("scenarios", []) + c.get("watch", [])])
     said = re.sub(r"\]\(http[^)]*\)", "", SLOT.sub("", CHART.sub(r"\1", said)))  # 网址里的数字不算
     said = PLAIN.sub("", said)
     for word in spec.get("plain_words", []):  # 名称里自带的数字，例如型号

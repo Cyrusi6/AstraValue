@@ -54,6 +54,19 @@ def _tencent(http: Http, company: Company) -> dict:
             "board": None, "board_code": None, "source": "腾讯行情"}
 
 
+def fetch_live(http: Http, companies: list[Company]) -> dict[str, dict]:
+    """给网页用的最新股价：交易时间内就是当时的价格。停牌或还没开盘时报价是 0，改用上一个收盘价。"""
+    if not companies:
+        return {}
+    text = http.request("GET", TENCENT + ",".join(c.exchange.lower() + c.code for c in companies), tries=2).content.decode("gbk")
+    live = {}
+    for v in (line.split('"')[1].split("~") for line in text.split(";") if line.count("~") > 32):
+        before = float(v[4])
+        price = float(v[3]) or before
+        live[v[2]] = {"price": price, "change": price / before - 1, "time": f"{v[30][:4]}-{v[30][4:6]}-{v[30][6:8]} {v[30][8:10]}:{v[30][10:12]}"}
+    return live
+
+
 def fetch_shares(http: Http, company: Company) -> dict:
     """股本构成，用来看有没有港股。"""
     rows, _ = query(http, "股本结构", F10, {

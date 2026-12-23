@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>研报</title>
+<link rel="stylesheet" href="/page/style.css">
+<div class="reader">
+  <iframe id="report" title="研报正文"></iframe>
+  <aside class="side" id="side"><a href="/">← 全部研报</a></aside>
+</div>
+<script src="/page/common.js"></script>
+<script>
+const code = location.pathname.split("/").at(-1), side = document.getElementById("side");
+document.getElementById("report").src = `/files/${code}.html`;
+
+function section(title) {
+  add(side, "h2", "", title);
+  return side;
+}
+
+async function show() {
+  const report = await get("/api/reports/" + code);
+  document.title = report.name + "研报";
+  const head = add(side, "div", "head");
+  add(head, "h1", "", report.name);
+  add(head, "span", "rating", report.rating);
+  if (report.draft) add(head, "span", "draft", "还没定稿");
+  const place = add(side, "div");
+  const pdf = add(side, "a", "button", "打开 PDF");
+  pdf.href = `/files/${code}.pdf`;
+  pdf.target = "_blank";
+
+  const watch = add(section("接下来要看"), "ul");
+  for (const item of report.watch) {
+    const due = report.due.some((x) => x.date === item.date);
+    const row = add(watch, "li", due ? "due" : "");
+    add(row, "div", "soft", due ? "已到日子，该重新看了" : deadline(item.date) + "前");
+    add(row, "div", "", item.what);
+  }
+
+  if (report.history.length) {
+    const past = add(section("历次评级"), "ul");
+    for (const item of report.history) {
+      const row = add(past, "li");
+      add(row, "span", "soft", item.date + "　");
+      add(row, "strong", "", item.rating);
+      if (item.headline) add(row, "div", "soft", item.headline);
+    }
+  }
+
+  try {
+    const now = (await get("/api/prices"))[code];
+    drawBar(place, report, now.price, "现价");
+    add(place, "p", now.state === "between" ? "soft" : "signal", signal(now));
+    add(place, "p", "soft", "现价时间 " + now.time);
+  } catch (error) {
+    drawBar(place, report, report.price, "写稿时");
+    add(place, "p", "soft", "现价没取到，这里是写稿那天的股价。");
+  }
+}
+
+show().catch(() => add(side, "p", "warn", "读不到这份研报的信息。看看启动网页的窗口是不是关了。"));
+</script>
+</html>
