@@ -77,7 +77,8 @@ KEY_FIELDS = ("total_assets", "total_liabilities", "parent_equity", "revenue", "
 FLOW_FIELDS = [k for k in (*INCOME, *CASHFLOW) if k not in ("eps", "ending_cash")]
 
 
-def _eastmoney(http: Http, company: Company, table: str, count: int) -> dict[str, dict]:
+def _eastmoney(http: Http, company: Company, table: str, count: int) -> tuple[dict[str, dict], list[str]]:
+    """返回（各期数据，该有却没给的报告期）。"""
     path, _, fields = TABLES[table]
     common = {"companyType": "4", "reportDateType": "0", "code": company.exchange + company.code}
     listed = http.json(f"{table}-报告期", EASTMONEY + path + "DateAjaxNew", params=common).get("data") or []
@@ -89,10 +90,10 @@ def _eastmoney(http: Http, company: Company, table: str, count: int) -> dict[str
                          params={**common, "reportType": "1", "dates": ",".join(batch)}).get("data") or []
         for row in rows:
             result[row["REPORT_DATE"][:10]] = {k: row.get(spec[1]) for k, spec in fields.items()}
-    return result
+    return result, [d for d in dates if d not in result]
 
 
-def _sina(http: Http, company: Company, table: str, count: int) -> dict[str, dict]:
+def _sina(http: Http, company: Company, table: str, count: int) -> tuple[dict[str, dict], list[str]]:
     _, source, fields = TABLES[table]
     data = http.json(f"{table}-新浪", SINA, params={
         "paperCode": company.exchange.lower() + company.code, "source": source, "type": "0", "page": "1", "num": str(count)})
@@ -104,7 +105,7 @@ def _sina(http: Http, company: Company, table: str, count: int) -> dict[str, dic
             values.setdefault(item["item_title"], item["item_value"])
         result[f"{day[:4]}-{day[4:6]}-{day[6:]}"] = {
             k: float(values[spec[2]]) if values.get(spec[2]) not in (None, "") else None for k, spec in fields.items()}
-    return result
+    return result, []
 
 
 def fetch_statements(http: Http, company: Company, count: int = 25) -> tuple[dict[str, dict], dict[str, str]]:
@@ -119,15 +120,19 @@ def fetch_statements(http: Http, company: Company, count: int = 25) -> tuple[dic
 
 
 def _load(http: Http, company: Company, table: str, count: int) -> tuple[str, dict[str, dict]]:
-    """先东方财富，不行再新浪。"""
-    problems = []
+    """先东方财富，取不到或者缺了几期，再试新浪；都不全就用期数多的那份。"""
+    problems, partial = [], []
     for source, load in (("东方财富", _eastmoney), ("新浪财经", _sina)):
         try:
-            if rows := load(http, company, table, count):
+            rows, lost = load(http, company, table, count)
+            if rows and not lost and all(len(rows) >= len(x[1]) for x in partial):
                 return source, rows
-            problems.append(f"{source}：返回为空")
+            problems.append(f"{source}：返回为空" if not rows else f"{source}：缺 {'、'.join(lost)}")
+            partial += [(source, rows)] if rows else []
         except FetchError as exc:
             problems.append(f"{source}：{exc}")
+    if partial:
+        return max(partial, key=lambda x: len(x[1]))
     raise FetchError(f"{table}取不到。" + "；".join(problems))
 
 

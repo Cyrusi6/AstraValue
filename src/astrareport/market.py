@@ -151,14 +151,19 @@ def fetch_peers(http: Http, company: Company, quote: dict, codes: list[str] | No
 
 
 def _peer_finance(http: Http, r: dict) -> dict:
-    """同行最近一个完整年度的主要指标。"""
+    """同行最近一个完整年度的主要指标；latest 是最近一期，增速有年初至今的，也有单季的。"""
     rows, _ = query(http, f"同行财务-{r['SECURITY_CODE']}", VALUATION, {
         "type": "RPT_F10_FINANCE_MAINFINADATA", "sty": "APP_F10_MAINFINADATA", "filter": f'(SECUCODE="{r["SECUCODE"]}")',
         "st": "REPORT_DATE", "sr": "-1", "p": 1, "ps": 8, "source": "HSF10", "client": "PC"})
     year = next((x for x in rows if x["REPORT_DATE"][5:10] == "12-31"), None)
     if year is None:
         raise FetchError(f"{r['SECURITY_NAME_ABBR']}没有年度财务数据")
-    percent = lambda key: None if year.get(key) is None else year[key] / 100
+    percent = lambda key, row=year: None if row.get(key) is None else row[key] / 100
+    now = rows[0]
+    latest = {"period": now["REPORT_DATE"][:10], "revenue": now.get("TOTALOPERATEREVE"), "parent_net_profit": now.get("PARENTNETPROFIT"),
+              "revenue_growth": percent("TOTALOPERATEREVETZ", now), "parent_profit_growth": percent("PARENTNETPROFITTZ", now),
+              "quarter_revenue_growth": percent("DJD_TOI_YOY", now), "quarter_parent_profit_growth": percent("DJD_DPNP_YOY", now),
+              "gross_margin": percent("XSMLL", now)}
     return {"year": year["REPORT_DATE"][:4], "revenue": year.get("TOTALOPERATEREVE"), "parent_net_profit": year.get("PARENTNETPROFIT"),
             "revenue_growth": percent("TOTALOPERATEREVETZ"), "parent_profit_growth": percent("PARENTNETPROFITTZ"),
-            "gross_margin": percent("XSMLL"), "roe_weighted": percent("ROEJQ")}
+            "gross_margin": percent("XSMLL"), "roe_weighted": percent("ROEJQ"), "latest": latest}

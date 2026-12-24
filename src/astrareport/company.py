@@ -45,10 +45,11 @@ def find_company(http: Http, text: str) -> Company:
     raise CompanyError("名字对应多家公司，请说得具体些：" + "、".join(f"{c.name}({c.code})" for c in found))
 
 
-def check_supported(http: Http, company: Company) -> None:
-    """银行、保险、券商的报表格式不同，首版不做，提前停下。"""
+def check_supported(http: Http, company: Company) -> str:
+    """银行、保险、券商的报表格式不同，首版不做，提前停下。返回报表页面，里面有科目的中文名。"""
     page = http.request("GET", REPORT_PAGE, params={"type": "web", "code": company.exchange + company.code}).text
     match = re.search(r'id="hidctype"[^>]*value="(\d)"', page)
     kind = match.group(1) if match else None
     if kind in NOT_SUPPORTED:
         raise CompanyError(f"{company.name}是{NOT_SUPPORTED[kind]}，首版还不支持")
+    return page

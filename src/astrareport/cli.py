@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -22,5 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     except (CompanyError, MissingData, FetchError) as exc:
         print(f"停下了：{exc}")
         return 1
+    for gap in json.loads((folder / "pack.json").read_text("utf-8"))["gaps"]:
+        print(f"没取到：{gap['item']}（{gap['reason']}）")
     print(f"资料包已生成：{(folder / '资料包.html').resolve()}")
     return 0

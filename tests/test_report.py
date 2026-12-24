@@ -117,6 +117,19 @@ def test_wrong_numbers_stop(run, old, new, message):
         run(TOML.replace(old, new))
 
 
+def test_notice_can_be_quoted_and_checked(run, tmp_path):
+    folder = tmp_path / "data" / "1-甲" / "公告"
+    folder.mkdir(parents=True)
+    (folder / "2026-01-01 提价.txt").write_text("【第 1 页】\n商标费\n3,000.50\n2,000.00", "utf-8")
+    (folder / "目录.json").write_text(json.dumps([{"file": "公告/2026-01-01 提价", "url": "https://x.test/1.PDF"}]), "utf-8")
+    quoted = TOML.replace('file = "年报"', 'file = "公告/2026-01-01 提价"').replace("page = 2", "page = 1")
+    assert quoted != TOML
+    html = run(quoted)[0].read_text("utf-8")
+    assert "https://x.test/1.PDF" in html and "2026-01-01 提价第 1 页" in html
+    with pytest.raises(calc.ReportError, match="资料里没有"):
+        run(quoted.replace("提价", "降价"))
+
+
 def test_unknown_slot_stops(run):
     with pytest.raises(calc.ReportError, match="没有定义"):
         run(body=BODY + "{{missing}}")

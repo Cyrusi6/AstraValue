@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
-from . import datasets, filings, formulas, market, statements
+from . import datasets, filings, formulas, market, notices, statements, subjects
 from .company import check_supported, find_company
 from .http import FetchError, Http
 from .view import render
@@ -17,12 +18,14 @@ class MissingData(RuntimeError):
 
 
 def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http: Http | None = None) -> Path:
-    """返回资料包所在的文件夹。"""
+    """返回资料包所在的文件夹。先取到临时文件夹，成了再整个换进去：中途失败，原来的资料一点不动；换进去的也不会混着旧文件。"""
     http = http or Http(data_root / "_搜索")
     company = find_company(http, text)
-    folder = data_root / f"{company.code}-{company.name.replace('*', '')}"
+    final = data_root / f"{company.code}-{company.name.replace('*', '')}"
+    folder = data_root / "_取数" / final.name
+    shutil.rmtree(folder, ignore_errors=True)
     http.raw_dir = folder / "原始返回"
-    check_supported(http, company)
+    page = check_supported(http, company)
 
     # 必须有：取不到就停下。
     try:
@@ -51,11 +54,15 @@ def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http:
         "bond10": ("十年期国债收益率", lambda: market.fetch_bond(http, quote["date"])),
         "peers": ("同行", lambda: market.fetch_peers(http, company, quote, peers)),
         **{kind: (kind + "原文", lambda kind=kind: filings.fetch_filing(http, company, kind, folder)) for kind in filings.KINDS},
+        "notices": ("近一年公告", lambda: notices.fetch_notices(http, company, folder)),
+        "subjects": ("更多科目", lambda: subjects.write(folder, subjects.collect(http.raw_dir, page, report_sources))),
         **{key: (d.title, lambda key=key: datasets.fetch_dataset(http, company, key)) for key, d in datasets.DATASETS.items()},
     }
     with ThreadPoolExecutor(4) as pool:  # 同时取 4 样，再多容易被网站断开
         got = dict(zip(jobs, pool.map(lambda job: optional(*job), jobs.values())))
 
+    if got["notices"] and (problem := got["notices"]["markdown_problem"]):
+        gaps.append({"item": "公告转 Markdown", "reason": problem + "。公告的文字版不受影响"})
     years, quarters = statements.annual(reports), statements.quarterly(reports)
     pack = {
         "company": {"code": company.code, "name": company.name, "exchange": company.exchange,
@@ -63,7 +70,9 @@ def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http:
         "fetched_on": date.today().isoformat(),
         "notes": ["金额单位是元，比例是小数（0.25 表示 25%），字段名里写了单位的除外。",
                   "annual 是全年数；quarterly 的利润表和现金流量表是单季数，资产负债表是季末数。",
-                  "市值按 A 股价格乘总股本计算，总股本包含港股。"],
+                  "市值按 A 股价格乘总股本计算，总股本包含港股。",
+                  "同行的 latest 是最近一期：revenue_growth 是年初至今，quarter_ 开头的是单季。",
+                  "报表其余科目在 更多科目.json，近一年公告在 公告/，全部标题在 公告/目录.json。"],
         "labels": statements.LABELS, "metric_labels": {k: v[0] for k, v in formulas.METRIC_LABELS.items()},
         "annual": years, "annual_metrics": _annual_metrics(years), "quarterly": quarters,
         "ttm": {k: statements.trailing(quarters, k) for k in
@@ -75,12 +84,33 @@ def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http:
         "peers": got["peers"],
         "datasets": {key: got[key] for key in datasets.DATASETS},
         "filings": [got[kind] for kind in filings.KINDS if got[kind]],
+        "notices": got["notices"],
+        "more_subjects": got["subjects"],
         "statement_sources": report_sources,
     }
     pack["checks"], pack["gaps"] = _checks(pack), gaps
     (folder / "pack.json").write_text(json.dumps(pack, ensure_ascii=False, indent=1), "utf-8")
     (folder / "资料包.html").write_text(render(pack), "utf-8")
-    return folder
+    replace(folder, final)
+    return final
+
+
+def replace(fresh: Path, final: Path) -> None:
+    """整个换掉旧资料。换不成就把旧的放回去。"""
+    old = fresh.with_name(fresh.name + "-旧")
+    shutil.rmtree(old, ignore_errors=True)
+    try:
+        if final.exists():
+            final.rename(old)
+        try:
+            fresh.rename(final)
+        except OSError:
+            if old.exists():
+                old.rename(final)
+            raise
+    except OSError as exc:
+        raise MissingData(f"新资料取好了，但换不进 {final}，多半是里面有文件正被别的程序打开。关掉再试一次。") from exc
+    shutil.rmtree(old, ignore_errors=True)
 
 
 def _annual_metrics(years: dict[str, dict]) -> dict[str, dict]:

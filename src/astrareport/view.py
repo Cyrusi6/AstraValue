@@ -79,6 +79,9 @@ def render(pack: dict) -> str:
             [escape(p["name"]), number(p["market_cap"], "亿"), number(p["pe_ttm"], "倍"), number(p["pb"], "倍"), p["year"],
              number(p["revenue"], "亿"), number(p["revenue_growth"], "%"), number(p["parent_net_profit"], "亿"),
              number(p["parent_profit_growth"], "%"), number(p["gross_margin"], "%"), number(p["roe_weighted"], "%")] for p in pack["peers"]]))
+        out.append(table(["公司", "最近一期", "营收增速（年初至今）", "净利增速（年初至今）", "营收增速（单季）", "净利增速（单季）", "毛利率（年初至今）"], [
+            [escape(p["name"]), p["latest"]["period"], *(number(p["latest"][k], "%") for k in ("revenue_growth", "parent_profit_growth",
+             "quarter_revenue_growth", "quarter_parent_profit_growth", "gross_margin"))] for p in pack["peers"]], 2))
 
     metrics = pack["annual_metrics"]
     periods = list(metrics)[::-1]
@@ -92,6 +95,10 @@ def render(pack: dict) -> str:
     if pack["filings"]:
         add("公告原文", table(["类型", "标题", "发布日", "页数", "文件"], [[f["kind"], escape(f["title"]), f["published"], f["pages"],
             f'<a href="{f["pdf"]}">PDF</a>　<a href="{f["text"]}">文字</a>'] for f in pack["filings"]], 5))
+    if n := pack["notices"]:
+        out.append(f'<p class="muted">近一年公告和调研记录共 {n["count"]} 条，{n["saved"]} 条存成了文字，放在“公告”文件夹；例行文件只列在 <a href="{n["index"]}">目录</a> 里。</p>')
+    if m := pack["more_subjects"]:
+        out.append(f'<p class="muted">报表里另有 {m["count"]} 个科目，在 <a href="{m["file"]}">{m["file"]}</a>。</p>')
     if c["profile"]:
         add("公司概况", table(["项目", "内容"], [[k, number(v)] for k, v in c["profile"].items() if v], 2))
     return (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>{escape(c["name"])} 资料包</title>'

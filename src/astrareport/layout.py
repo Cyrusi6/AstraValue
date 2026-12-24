@@ -102,8 +102,9 @@ def conclusion(c: dict, numbers: dict[str, Number], pack: dict) -> str:
 
 
 def appendix(numbers: dict[str, Number], pack: dict) -> str:
-    """自动附录：假设和理由、历年财务、同行、年报摘录、公开报道。"""
+    """自动附录：假设和理由、历年财务、同行、财报和公告摘录、公开报道。"""
     pick = lambda kind: [x for x in numbers.values() if x.kind == kind]
+    link = lambda x: f'<a href="{escape(x.url)}">{escape(x.source)}</a>' if x.url else escape(x.source)
     years, metrics = pack["annual"], pack["annual_metrics"]
     periods = list(metrics)
     money = [(k, pack["labels"][k]) for k in ("revenue", "parent_net_profit", "adjusted_profit", "operating_cash_flow", "capex",
@@ -117,9 +118,8 @@ def appendix(numbers: dict[str, Number], pack: dict) -> str:
              ("历年财务（金额为亿元）", table(["", *(p[:4] for p in periods)], finance)),
              (f"同行（市值和估值为 {pack['quote']['date']}，财务为最近完整年度，金额为亿元）",
               table(["公司", "市值", "市盈率", "市净率", "营收", "营收增速", "净利增速", "毛利率"], peers)),
-             ("取自年报、中报和季报的数字", table(["项目", "数字", "出处"], [[escape(x.label), x.text(), x.source] for x in pick("filing")], 3)),
-             ("取自公开报道的数字", table(["项目", "数字", "来源"], [[escape(x.label), x.text(),
-              f'<a href="{escape(x.url)}">{escape(x.source)}</a>'] for x in pick("web")], 3))]
+             ("取自财报和公司公告的数字", table(["项目", "数字", "出处"], [[escape(x.label), x.text(), link(x)] for x in pick("filing")], 3)),
+             ("取自公开报道的数字", table(["项目", "数字", "来源"], [[escape(x.label), x.text(), link(x)] for x in pick("web")], 3))]
     files = "；".join(f'<a href="{escape(f["url"])}">{escape(f["title"])}</a>（{f["published"]}）' for f in pack["filings"])
     return ("".join(f"<h3>{title}</h3>{body}" for title, body in parts)
             + f'<p class="muted">财务报表、行情、分红和股东数据取自东方财富；公告原文：{files}。</p>')
