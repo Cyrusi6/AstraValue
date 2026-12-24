@@ -51,6 +51,14 @@ h1, h2, p { margin: 0; }
 .doing .logo { width: 16px; height: 16px; flex: none; }
 .ask fieldset p { grid-column: 1 / -1; }
 #reply .warn { margin-bottom: 14px; display: flex; gap: 12px; align-items: center; }
+.count { font-weight: 700; margin-bottom: 14px; }
+.link { font: inherit; color: var(--main); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.thing .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.card .thing .button { margin: 0; }
+.check { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eadccb; }
+.check summary { cursor: pointer; color: var(--main); }
+.check details p { white-space: pre-wrap; }
+.side .check { border-top: 0; margin: 0; padding: 0; color: var(--soft); font-size: 13px; }
 .job .head .soft { margin-left: auto; }
 .job .button { margin: 12px 10px 0 0; }
 .job .message { white-space: pre-wrap; margin-top: 10px; }

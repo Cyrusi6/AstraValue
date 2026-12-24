@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from astrareport import shelf
 from astrareport.company import Company
 from astrareport.http import FetchError, Http
-from astrareport.market import fetch_live
+from astrareport.market import fetch_live, fetch_payouts
 from astrareport.web import create_app
 
 SUMMARY = {"code": "600001", "name": "甲", "date": "2026-01-02", "price": 80, "rating": "中性", "headline": "等", "buy": 70, "sell": 100,
@@ -43,20 +43,60 @@ def root(tmp_path):
     return tmp_path
 
 
-def client(root, live):
-    return TestClient(create_app(root, live), base_url="http://127.0.0.1")
+def client(root, live, payouts=lambda http, items: {code: [] for code, _ in items}):
+    return TestClient(create_app(root, live, payouts=payouts), base_url="http://127.0.0.1", headers={"X-AstraReport": "1"})
+
+
+def look(price, payouts=(), day="2026-06-30", **checks):
+    return shelf.position({"buy": 70, "sell": 100, "checks": checks}, {"price": price, "time": day + " 10:00"}, None if payouts is None else list(payouts))
 
 
 def test_position():
-    assert shelf.position(70, 70, 100)["state"] == "buy" and shelf.position(100, 70, 100)["state"] == "sell"
-    middle = shelf.position(80, 70, 100)
-    assert middle["state"] == "between" and middle["to_buy"] == pytest.approx(-0.125) and middle["to_sell"] == pytest.approx(0.25)
+    assert look(70)["state"] == "buy" and look(100)["state"] == "sell"
+    middle = look(80)
+    assert middle["state"] == "between" and middle["hit"] is None and middle["to_buy"] == pytest.approx(-0.125) and middle["to_sell"] == pytest.approx(0.25)
 
 
-def test_watch_splits_by_day(root):
-    item = shelf.reports(root, date(2026, 4, 30))[0]
-    assert [w["what"] for w in item["due"]] == ["年报"] and item["next"]["what"] == "中报"
-    assert shelf.reports(root, date(2027, 1, 1))[0]["next"] is None
+def test_payouts_lower_both_prices_from_the_day_they_take_effect():
+    paid = [{"date": "2026-06-30", "cash": 3.5, "extra": 0}]
+    assert (look(68, paid)["buy"], look(68, paid)["sell"], look(68, paid)["state"]) == (66.5, 96.5, "between")
+    before = look(70, paid, day="2026-06-29")  # 还没除息，股价和买卖价都是除息前的
+    assert (before["buy"], before["state"], before["payouts"]) == (70, "buy", [])
+    split = look(40, [*paid, {"date": "2026-06-30", "cash": 0, "extra": 1}])  # 每股再送转一股
+    assert (split["buy"], split["sell"]) == (33.25, 48.25)
+    unknown = look(68, None)
+    assert (unknown["buy"], unknown["payouts_known"], unknown["state"]) == (70, False, "buy")
+
+
+def test_price_hit_reminds_once_a_day():
+    hit = look(69.5)["hit"]
+    assert hit["key"] == "buy" and "69.5 元，跌到了买入价 70 元" in hit["text"] and not hit["done"]
+    assert look(69.5, buy={"day": "2026-06-30"})["hit"]["done"] and look(69.5, buy={"day": "2026-07-01"})["hit"]["done"]  # 周末核对的也算
+    assert not look(69.5, buy={"day": "2026-06-29"})["hit"]["done"] and not look(69.5, sell={"day": "2026-06-30"})["hit"]["done"]
+
+
+def test_fetch_payouts_after_each_report(tmp_path):
+    row = lambda code, day, cash, extra=None: {"SECURITY_CODE": code, "EX_DIVIDEND_DATE": day + " 00:00:00", "PRETAX_BONUS_RMB": cash, "BONUS_IT_RATIO": extra}
+    rows = [row("600002", "2026-05-01", 1), row("600001", "2026-06-01", 35), row("600002", "2026-07-01", None, 20)]
+    asked = []
+    def reply(request):
+        asked.append(request.url.params["filter"])
+        return httpx.Response(200, json={"code": 0, "result": {"data": rows, "count": 3}})
+    http = Http(tmp_path, httpx.Client(transport=httpx.MockTransport(reply)))
+    assert fetch_payouts(http, [("600001", "2026-01-02"), ("600002", "2026-05-01")]) == {
+        "600001": [{"date": "2026-06-01", "cash": 3.5, "extra": 0}], "600002": [{"date": "2026-07-01", "cash": 0, "extra": 2}]}
+    assert "EX_DIVIDEND_DATE>'2026-01-02'" in asked[0] and fetch_payouts(http, []) == {}
+
+
+def test_watch_splits_by_day_until_settled(root):
+    folder, on = root / "output" / "600001-甲", lambda *day: shelf.reports(root, date(*day))[0]
+    assert [w["text"] for w in on(2026, 4, 30)["todo"]] == ["年报"] and on(2026, 4, 30)["next"]["what"] == "中报"
+    assert on(2027, 1, 1)["next"] is None and len(on(2027, 1, 1)["todo"]) == 2
+    for result, left in (("还不能判断", 1), ("要改主意", 1), ("不用改", 0), ("要改主意", 1), ("知道了", 0)):
+        shelf.record(folder, "2026-01-02", "2026-04-30", day="2026-05-01", by="GPT", result=result)
+        assert len(on(2026, 5, 1)["todo"]) == left and on(2026, 5, 1)["checks"]["2026-04-30"]["result"] == result
+    (folder / "摘要.json").write_text(json.dumps(SUMMARY | {"date": "2026-05-02"}), "utf-8")  # 重写后，旧的核对不算数
+    assert len(on(2026, 5, 3)["todo"]) == 1 and on(2026, 5, 3)["checks"] == {}
 
 
 def test_draft_until_committed_and_history_keeps_rating_changes(root):
@@ -75,6 +115,21 @@ def test_pages_files_and_prices(root):
     assert web.get("/api/reports").json()[0]["name"] == "甲" and len(web.get("/api/reports/600001").json()["history"]) == 2
     assert web.get("/api/prices").json()["600001"]["state"] == "buy"
     assert "研报" in web.get("/files/600001.html").text and web.get("/files/600001.pdf").headers["content-type"] == "application/pdf"
+
+
+def test_payout_failure_still_shows_prices(root):
+    def broken(http, items):
+        raise FetchError("断网")
+    now = client(root, lambda http, companies: {"600001": {"price": 80.0, "change": 0, "time": "2026-01-05 10:00"}}, broken).get("/api/prices").json()["600001"]
+    assert now["buy"] == 70 and now["payouts_known"] is False
+
+
+def test_seen(root):
+    web = client(root, None)
+    assert web.post("/api/reports/600001/seen", json={"key": "2026-04-30"}).json()["checks"]["2026-04-30"]["by"] == "你"
+    assert web.post("/api/reports/600001/seen", json={"key": "2020-01-01"}).status_code == 404
+    outsider = TestClient(create_app(root, None), base_url="http://127.0.0.1")
+    assert outsider.post("/api/reports/600001/seen", json={"key": "2026-04-30"}).status_code == 422
 
 
 def test_only_known_reports_and_local_host(root):

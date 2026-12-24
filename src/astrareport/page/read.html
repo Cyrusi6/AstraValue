@@ -31,10 +31,11 @@ async function show() {
 
   const watch = add(section("接下来要看"), "ul");
   for (const item of report.watch) {
-    const due = report.due.some((x) => x.date === item.date);
+    const due = report.todo.some((x) => x.key === item.date);
     const row = add(watch, "li", due ? "due" : "");
-    add(row, "div", "soft", due ? "已到日子，该重新看了" : deadline(item.date) + "前");
+    add(row, "div", "soft", due ? "已到日子，回首页核对" : deadline(item.date) + "前");
     add(row, "div", "", item.what);
+    drawCheck(row, report.checks[item.date]);
   }
 
   if (report.history.length) {
@@ -49,8 +50,10 @@ async function show() {
 
   try {
     const now = (await get("/api/prices"))[code];
-    drawBar(place, report, now.price, "现价");
+    drawBar(place, { ...report, buy: now.buy, sell: now.sell }, now.price, "现价");
     add(place, "p", now.state === "between" ? "soft" : "signal", signal(now));
+    if (payoutNote(report, now)) add(place, "p", "soft", payoutNote(report, now) + (now.payouts.length ? "左边正文里还是写稿时的价位。" : ""));
+    if (now.hit) drawCheck(place, report.checks[now.hit.key]);
     add(place, "p", "soft", "现价时间 " + now.time);
   } catch (error) {
     drawBar(place, report, report.price, "写稿时");

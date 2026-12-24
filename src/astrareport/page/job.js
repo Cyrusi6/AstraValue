@@ -2,10 +2,10 @@
 
 const ask = document.getElementById("ask"), company = document.getElementById("company"), button = ask.querySelector("button");
 const replyBox = document.getElementById("reply"), jobBox = document.getElementById("job");
-const STATUS = { running: "正在写", done: "写完了", stopped: "已停", failed: "没写成" };
+const STATUS = { write: { running: "正在写", done: "写完了", stopped: "已停", failed: "没写成" }, check: { running: "正在核对", done: "核对完了", stopped: "已停", failed: "没核对成" } };
 const WRITERS = { claude: "Claude", gpt: "GPT", gemini: "Gemini" };
 const writersBox = document.getElementById("writers");
-let shown = "";
+let shown = "", asked = false; // asked：三家能不能用已经问过了
 
 // 标志只是装饰，旁边都有名字，所以读屏时跳过。
 const logo = (parent, id) => Object.assign(add(parent, "img", "logo"), { src: `/page/logo-${id}.svg`, alt: "" });
@@ -36,6 +36,7 @@ async function refreshWriters() {
   } catch (error) {
     for (const id of Object.keys(WRITERS)) show(id, null, "没查到能不能用");
   }
+  asked = true;
   if (writersBox.querySelector("input:checked").disabled) {
     const usable = writersBox.querySelector("input:not(:disabled)"); // 选着的那家用不了，先换到能用的，不改记住的选择
     if (usable) usable.checked = true;
@@ -50,16 +51,22 @@ function say(text, label, action) {
   if (label) add(line, "button", "button", label).onclick = action;
 }
 
-async function send(rewrite) {
-  const name = company.value.trim();
+function noOneUsable() {
+  const none = writersBox.querySelector("input:checked").disabled;
+  if (!asked) say("正在查三家能不能用，过几秒再点。");
+  else if (none) say("三家现在都用不了，原因写在各自的名字后面。");
+  return !asked || none;
+}
+
+async function begin(name, rewrite) {
   if (!name) return say("先输入公司名或代码。");
-  if (writersBox.querySelector("input:checked").disabled) return say("三家现在都用不了，原因写在各自的名字后面。");
+  if (noOneUsable()) return;
   say("");
   button.disabled = true;
   button.textContent = "正在找这家公司";
   try {
     const reply = await post("/api/job", { company: name, writer: picked(), rewrite });
-    if (reply.confirm) return say(reply.confirm, "确定重写", () => send(true));
+    if (reply.confirm) return say(reply.confirm, "确定重写", () => begin(name, true));
     company.value = "";
     drawJob(reply);
   } catch (error) {
@@ -71,6 +78,7 @@ async function send(rewrite) {
 }
 
 async function act(action) {
+  if (action === "resume" && noOneUsable()) return;
   try {
     drawJob(await post("/api/job/" + action, action === "resume" ? { writer: picked() } : {}));
     say("");
@@ -87,7 +95,7 @@ function drawJob(job) {
   if (!job) return;
   const box = add(jobBox, "section", "card job"), head = add(box, "div", "head");
   add(head, "h2", "", job.name);
-  add(head, "span", "rating " + job.status, STATUS[job.status]);
+  add(head, "span", "rating " + job.status, STATUS[job.kind][job.status]);
   const start = new Date(job.started * 1000);
   add(head, "span", "soft", `${start.getMonth() + 1} 月 ${start.getDate()} 日 ${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")} 开始`);
 
@@ -106,7 +114,7 @@ function drawJob(job) {
 
   const addAction = (label, action) => (add(box, "button", "button", label).onclick = () => act(action));
   if (job.status === "running") addAction("停掉", "stop");
-  if (job.status === "failed" || job.status === "stopped") addAction("接着写", "resume");
+  if (job.status === "failed" || job.status === "stopped") addAction(job.kind === "check" ? "接着核对" : "接着写", "resume");
   if (job.status === "done") add(box, "a", "button", "看研报").href = "/read/" + job.code;
   if (job.status !== "running") addAction("收起", "clear");
 }
@@ -116,12 +124,12 @@ async function refreshJob() {
   try {
     const job = await get("/api/job");
     drawJob(job);
-    if (before && before.status === "running" && job && job.status !== "running") refresh(); // 刚写完，让下面的列表也更新
+    if (before && before.status === "running" && job && job.status !== "running") refresh(); // 刚做完，让下面的列表也更新
   } catch (error) {
     // 后端停了，下面的列表会提示
   }
 }
 
 drawWriters();
-ask.onsubmit = (event) => { event.preventDefault(); send(false); };
+ask.onsubmit = (event) => { event.preventDefault(); begin(company.value.trim(), false); };
 setInterval(() => { if (!document.hidden && shown && JSON.parse(shown)?.status === "running") refreshJob(); }, 4000);

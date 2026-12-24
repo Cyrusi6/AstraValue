@@ -1,4 +1,4 @@
-"""写一份研报的完整过程：python -m astrareport.steps，由 job.py 在后台启动。
+"""写一份研报、或者核对一件到期的事的完整过程：python -m astrareport.steps，由 job.py 在后台启动。
 
 顺序和 prompts/流程.md 一样。写稿、审稿、修改、复核交给模型，取数、检查、出成品、提交由程序做。
 走到哪、谁在做、结果如何，都一行行写进 data/_任务/记录.jsonl，模型的原始输出也在里面。
@@ -10,16 +10,18 @@ import msvcrt
 import re
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import fitz
 
-from . import models
+from . import models, shelf
 from .models import ModelError, Place
 from .pack import build_pack
 from .report import make
 
 STEPS = ["取数", "写稿", "审稿", "修改", "复核", "定稿"]
+CHECK_STEPS = ["取数", "核对"]
 RULES = """你在后台运行，没有人能回答问题，也没有人能批准权限。你只做这一步，别的步骤由程序和别的模型做：不要自己去取数、请人审稿、出 PDF 或提交 Git。
 项目根目录是 {root}，下面的路径都从那里算起，读文件用完整路径。被拒绝的操作不要重试。"""
 WRITE_RULES = """能改的只有 output/{folder}/ 里的文件。不写临时脚本；要算的数都写进 假设.toml 由程序算。
@@ -38,6 +40,10 @@ RECHECK = """按 prompts/流程.md 的“复核”这一步，看 output/{folder
 还要改：没有（或者写清要改什么）
 分歧：没有（或者写你仍不同意评级的关键原因）"""
 LAST = "复核的人说还有没改对的：\n{left}\n\n改掉，直到上面那条命令没有“要改”。"
+CHECK = """按 prompts/核对.md 核对{name}（{code}）的一件事。只读，不改任何文件。
+研报在 output/{folder}/，写稿时的资料在 data/{folder}/，刚取的新资料在 data/_核对/{folder}/。今天是 {today}。
+要核对的事：{what}
+{prices}"""
 PROBLEMS = "程序检查还没通过：\n{problems}\n\n改掉，直到上面那条命令没有“要改”。"
 DELIVER = """最后一条消息分两部分，每部分前面单独一行写标记：
 【回应】每条“必须改”是怎么改的；不成立的写明证据。
@@ -84,6 +90,16 @@ class Work:
         who = self.last_reviewer()
         by = models.NAMES[who] + ("（另开一份，因为当时别家都用不了）" if who == writer else "")
         return f"{said}\n\n{models.NAMES[writer]} 写稿，{by} 审稿。" + (f"审稿方仍有不同看法：{dissent}" if dissent else "双方对评级没有分歧。")
+
+    def check(self) -> str:
+        """核对一件到了日子或到了价位的事：取新资料，请选定的模型对照研报写好的条件，把结果记进这份研报的 核对.json。"""
+        note(self.desk, kind="step", step="取数")
+        build_pack(self.info["code"], self.root / "data" / "_核对")  # 单独放：写稿时的资料一动，旧研报的数字就对不上了
+        note(self.desk, kind="step", step="核对")
+        today = date.today().isoformat()
+        found = conclusion(self.ask(self.info["writer"], False, CHECK, fresh=True, today=today))
+        shelf.record(self.folder, self.info["report"], self.info["key"], day=today, by=models.NAMES[self.info["writer"]], **found)
+        return f"{found['text']}\n\n结果：{found['result']}\n怎么做：{found['action']}" + ("\n建议重写这份研报。" if found["rewrite"] else "")
 
     def ask(self, who: str, write: bool, *parts: str, fresh: bool = False, **more: str) -> str:
         """请一家模型做一件事，返回它最后说的话。同一家在这份研报里说过话，就接着那次说；fresh 表示要一个没有记忆的。"""
@@ -186,6 +202,14 @@ def verdict(reply: str) -> tuple[str, str]:
     return ("" if none(left[-1]) else left[-1].strip()) if left else reply, "" if not dissent or none(dissent[-1]) else dissent[-1].strip()
 
 
+def conclusion(reply: str) -> dict:
+    """从核对的回答里取出结果、怎么做、要不要重写。没按格式写，就算还不能判断，原话照留。"""
+    line = lambda key: next(iter(re.findall(rf"^\W*{key}\W*[：:]\W*(.+?)\W*$", reply, re.M)[::-1]), "")
+    result = next((x for x in shelf.RESULTS if line("结果").startswith(x)), shelf.RESULTS[2])
+    text = re.sub(r"^\W*(结果|怎么做|要重写)\W*[：:].*$", "", reply, flags=re.M).strip()
+    return {"result": result, "action": line("怎么做"), "rewrite": line("要重写").startswith("是"), "text": text}
+
+
 def lock(desk: Path):
     """占住这把锁就表示正在写，程序不管怎么退出，系统都会松开。占不到返回 None。"""
     handle = (desk / "锁").open("a+b")
@@ -205,7 +229,9 @@ def main() -> int:
     if not held:
         return 1
     try:
-        message, ok = Work(root, json.loads((desk / "状态.json").read_text("utf-8"))).run(), True
+        info = json.loads((desk / "状态.json").read_text("utf-8"))
+        work = Work(root, info)
+        message, ok = work.check() if info["kind"] == "check" else work.run(), True
     except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:  # 其他错误是程序自己的毛病，原样留在记录里
         message, ok = str(exc), False
     note(desk, kind="end", ok=ok, message=message)

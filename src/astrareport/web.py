@@ -10,6 +10,7 @@ import socket
 import sys
 import threading
 import webbrowser
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -23,7 +24,7 @@ from . import models, shelf
 from .company import Company, CompanyError, check_supported, find_company
 from .http import FetchError, Http
 from .job import JobError, Jobs
-from .market import fetch_live
+from .market import fetch_live, fetch_payouts
 
 PAGE = Path(__file__).parent / "page"
 Writer = Literal[tuple(models.WRITERS)]
@@ -40,7 +41,7 @@ def lookup(root: Path, text: str) -> Company:
     return company
 
 
-def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=lookup, status=models.status) -> FastAPI:
+def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=lookup, status=models.status, payouts=fetch_payouts) -> FastAPI:
     jobs = jobs or Jobs(root)
     app = FastAPI(title="AstraReport", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])  # 不让别的网站借浏览器来读
@@ -70,20 +71,59 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
         item = find(code)
         return item | {"history": shelf.history(root, root / "output" / item["folder"])}
 
+    def look(items: list[dict]) -> dict[str, dict]:
+        """现价、除息后的买卖价位，以及离它们多远。"""
+        http = Http(root / "data" / "_搜索")
+        now = live(http, [Company(x["code"], x["name"]) for x in items])
+        try:
+            paid = payouts(http, [(x["code"], x["date"]) for x in items])
+        except (FetchError, ValueError, KeyError):
+            paid = {}  # 没查到除息，买卖价先不调，网页会说明
+        return {x["code"]: shelf.position(x, now[x["code"]], paid.get(x["code"])) for x in items if x["code"] in now}
+
     @app.get("/api/prices")
     def prices():
-        """现价，以及离买卖价位多远。取不到就如实说，网页改用写稿那天的股价。"""
-        items = shelf.reports(root)
+        """取不到就如实说，网页改用写稿那天的股价。"""
         try:
-            now = live(Http(root / "data" / "_搜索"), [Company(x["code"], x["name"]) for x in items])
+            return look(shelf.reports(root))
         except (FetchError, ValueError, IndexError) as exc:
             raise HTTPException(502, f"现价没取到：{exc}") from exc
-        return {x["code"]: now[x["code"]] | shelf.position(now[x["code"]]["price"], x["buy"], x["sell"]) for x in items if x["code"] in now}
 
     @app.get("/api/models")
     def writers():
         """能选谁来写，各自现在能不能用。要问三家的程序，得等几秒。"""
         return [x for x in status() if x["id"] in models.WRITERS]
+
+    @app.post("/api/reports/{code}/check", dependencies=[Depends(own_page)])
+    def check(code: str, key: str = Body(), writer: Writer = Body()):
+        """让选定的模型核对一件到了日子（key 是日期）或到了价位（key 是 buy、sell）的事。"""
+        item = find(code)
+        try:
+            now = look([item]).get(code)
+        except (FetchError, ValueError, IndexError):
+            now = None
+        what = next((w["what"] for w in item["watch"] if w["date"] == key), None)
+        if now and now["hit"] and now["hit"]["key"] == key:
+            what = now["hit"]["text"] + "。研报写的" + ("买入" if key == "buy" else "卖出") + "条件现在是否都满足。"
+        if not what:
+            raise HTTPException(404, "没有这件要核对的事，刷新页面看看")
+        said = f"现价 {now['price']:g} 元（{now['time']}）。买入价 {now['buy']:g} 元，卖出价 {now['sell']:g} 元" if now else "现价没取到，自己上网查"
+        if now:
+            said += "，写稿后没有除息。" if now["payouts_known"] and not now["payouts"] else "，写稿后的除息已经减掉。" if now["payouts_known"] else "，写稿后有没有除息没查到，自己核实。"
+        try:
+            jobs.check(item, key, what, said, writer)
+        except JobError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return jobs.state()
+
+    @app.post("/api/reports/{code}/seen", dependencies=[Depends(own_page)])
+    def seen(code: str, key: str = Body(embed=True)):
+        """用户说知道了，不用模型核对。"""
+        item = find(code)
+        if key not in ("buy", "sell", *(w["date"] for w in item["watch"])):
+            raise HTTPException(404, "没有这件要看的事")
+        shelf.record(root / "output" / item["folder"], item["date"], key, day=date.today().isoformat(), by="你", result=shelf.SEEN)
+        return find(code)
 
     @app.get("/api/job")
     def job():

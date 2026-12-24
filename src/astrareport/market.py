@@ -5,7 +5,7 @@ from datetime import date
 from statistics import median
 
 from .company import Company
-from .datasets import F10, VALUATION, query
+from .datasets import F10, VALUATION, WEB, query
 from .http import FetchError, Http
 
 TENCENT = "https://qt.gtimg.cn/q="
@@ -65,6 +65,22 @@ def fetch_live(http: Http, companies: list[Company]) -> dict[str, dict]:
         price = float(v[3]) or before
         live[v[2]] = {"price": price, "change": price / before - 1, "time": f"{v[30][:4]}-{v[30][4:6]}-{v[30][6:8]} {v[30][8:10]}:{v[30][10:12]}"}
     return live
+
+
+def fetch_payouts(http: Http, items: list[tuple[str, str]]) -> dict[str, list[dict]]:
+    """每家从某天之后的除权除息，早的在前。items 是（代码，那天的日期）；cash 是每股派现，extra 是每股送转多少股。"""
+    if not items:
+        return {}
+    codes, since = ",".join(f'"{code}"' for code, _ in items), dict(items)
+    rows, _ = query(http, "除息", WEB, {
+        "reportName": "RPT_SHAREBONUS_DET", "columns": "ALL", "filter": f"(SECURITY_CODE in ({codes}))(EX_DIVIDEND_DATE>'{min(since.values())}')",
+        "sortColumns": "EX_DIVIDEND_DATE", "sortTypes": "1", "pageNumber": 1, "pageSize": 500, "source": "WEB", "client": "WEB"})
+    found: dict[str, list[dict]] = {code: [] for code in since}
+    for r in rows:
+        day = r["EX_DIVIDEND_DATE"][:10]
+        if day > since[r["SECURITY_CODE"]]:
+            found[r["SECURITY_CODE"]].append({"date": day, "cash": (r["PRETAX_BONUS_RMB"] or 0) / 10, "extra": (r["BONUS_IT_RATIO"] or 0) / 10})
+    return found
 
 
 def fetch_shares(http: Http, company: Company) -> dict:

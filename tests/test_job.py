@@ -95,8 +95,28 @@ def test_program_working_by_itself_shows_no_model(jobs):
     assert (jobs.state()["who"], jobs.state()["note"]) == ("", "")
 
 
+def test_web_check_a_due_item(jobs):
+    folder = jobs.root / "output" / "600001-甲"
+    folder.mkdir(parents=True)
+    (folder / "摘要.json").write_text(json.dumps({"code": "600001", "name": "甲", "date": "2026-01-02", "buy": 70, "sell": 100,
+                                                "watch": [{"date": "2026-04-30", "what": "看年报"}]}), "utf-8")
+    live = lambda http, companies: {"600001": {"price": 66.0, "change": 0, "time": "2026-07-01 10:00"}}
+    paid = lambda http, items: {"600001": [{"date": "2026-06-30", "cash": 3.5, "extra": 0}]}
+    web = TestClient(create_app(jobs.root, live, jobs, payouts=paid), base_url="http://127.0.0.1", headers={"X-AstraReport": "1"})
+    (jobs.root / "mode.txt").write_text("slow", "utf-8")
+    ask = lambda key: web.post("/api/reports/600001/check", json={"key": key, "writer": "gemini"})
+    assert ask("sell").status_code == 404 and ask("2020-01-01").status_code == 404
+    started = ask("2026-04-30").json()
+    assert (started["kind"], started["steps"], started["status"]) == ("check", ["取数", "核对"], "running")
+    assert (info(jobs)["what"], info(jobs)["report"], info(jobs)["key"]) == ("看年报", "2026-01-02", "2026-04-30")
+    assert "买入价 66.5 元，卖出价 96.5 元，写稿后的除息已经减掉" in info(jobs)["prices"]
+    assert "正在核对甲" in ask("buy").json()["detail"]
+    web.post("/api/job/stop")
+    assert ask("buy").json()["status"] == "running" and "跌到了买入价 66.5 元" in info(jobs)["what"]
+
+
 def test_nothing_to_resume(jobs):
-    with pytest.raises(JobError, match="没有可以接着写"):
+    with pytest.raises(JobError, match="没有可以接着做"):
         jobs.resume("gpt")
 
 
@@ -112,7 +132,7 @@ def test_web_choose_writer_confirm_and_guard(jobs):
     (jobs.root / "mode.txt").write_text("slow", "utf-8")
     assert [x["id"] for x in web.get("/api/models").json()] == ["claude", "gpt", "gemini"] and web.get("/api/job").json() is None
     assert ask("无").json()["detail"].startswith("没有找到") and ask("甲", "agy-claude").status_code == 422
-    assert ask("甲").json()["writer"] == "gpt" and "一次只写一家" in ask("甲").json()["detail"]
+    assert ask("甲").json()["writer"] == "gpt" and "一次只做一件" in ask("甲").json()["detail"]
     assert web.post("/api/job/stop").json()["status"] == "stopped"
     assert web.post("/api/job/resume").status_code == 422 and web.post("/api/job/resume", json={"writer": "gemini"}).json()["writer"] == "gemini"
     web.post("/api/job/stop")

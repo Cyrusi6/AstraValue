@@ -1,4 +1,7 @@
-"""翻研报文件夹：有哪些研报、现价离买卖价位多远、历次评级怎么变。只读不写。"""
+"""翻研报文件夹：有哪些研报、现价离买卖价位多远、有什么该处理了、历次评级怎么变。
+
+只写一个文件：每份研报的 核对.json，记到日子或到价的事核对过没有、结果是什么。
+"""
 from __future__ import annotations
 
 import json
@@ -8,23 +11,58 @@ from datetime import date
 from pathlib import Path
 
 SOURCES = ("研报.md", "假设.toml")
+RESULTS = ("不用改", "要改主意", "还不能判断")  # 模型核对的三种结果
+SEEN = "知道了"  # 用户自己看过，不用模型核对
 
 
 def reports(root: Path, today: date | None = None) -> list[dict]:
-    """每份通过检查的研报一条。due 是已经到日子、该看的事，next 是下一件。"""
+    """每份通过检查的研报一条。todo 是到了日子、还没处理的事，next 是下一件，checks 是每件事最近一次的核对。"""
     day, found = (today or date.today()).isoformat(), []
     for path in sorted((root / "output").glob("*/摘要.json")):
         item = json.loads(path.read_text("utf-8"))
-        coming = [w for w in item["watch"] if w["date"] > day]
-        found.append(item | {"folder": path.parent.name, "draft": is_draft(root, path.parent),
-                             "due": [w for w in item["watch"] if w["date"] <= day], "next": coming[0] if coming else None})
+        coming, checks = [w for w in item["watch"] if w["date"] > day], last_checks(path.parent, item["date"])
+        todo = [{"key": w["date"], "text": w["what"]} for w in item["watch"] if w["date"] <= day and not settled(checks.get(w["date"]))]
+        found.append(item | {"folder": path.parent.name, "draft": is_draft(root, path.parent), "checks": checks,
+                             "todo": todo, "next": coming[0] if coming else None})
     return found
 
 
-def position(price: float, buy: float, sell: float) -> dict:
-    """现价和买卖价位比：到没到，还差多少。"""
+def position(item: dict, live: dict, payouts: list[dict] | None) -> dict:
+    """现价和买卖价位比：到没到，还差多少，要不要处理。payouts 是写稿后的除权除息，None 表示没查到。
+
+    以股价那天为准：除息日还没开盘时拿到的是前一天的股价，买卖价也先不动。
+    """
+    price, done = live["price"], [p for p in payouts or [] if p["date"] <= live["time"][:10]]
+    buy, sell = item["buy"], item["sell"]
+    for p in done:
+        buy, sell = ((x - p["cash"]) / (1 + p["extra"]) for x in (buy, sell))
+    buy, sell = round(buy, 2), round(sell, 2)
     state = "buy" if price <= buy else "sell" if price >= sell else "between"
-    return {"state": state, "to_buy": buy / price - 1, "to_sell": sell / price - 1}
+    hit = None
+    if state != "between":  # done：这个股价出来之后已经处理过。第二天价格还在，就再提醒一次
+        hit = {"key": state, "text": f"现价 {price:g} 元，" + (f"跌到了买入价 {buy:g} 元" if state == "buy" else f"涨到了卖出价 {sell:g} 元"),
+               "done": (item["checks"].get(state) or {"day": ""})["day"] >= live["time"][:10]}
+    return live | {"state": state, "buy": buy, "sell": sell, "to_buy": buy / price - 1, "to_sell": sell / price - 1,
+                   "payouts": done, "payouts_known": payouts is not None, "hit": hit}
+
+
+def settled(check: dict | None) -> bool:
+    """到日子的事算不算处理完：核对过、不用改，或者用户说知道了。要改主意的，等重写了研报才算完。"""
+    return bool(check) and check["result"] in (RESULTS[0], SEEN)
+
+
+def last_checks(folder: Path, report_date: str) -> dict[str, dict]:
+    """每件事最近一次的核对，只认针对现在这份研报的。"""
+    path = folder / "核对.json"
+    entries = json.loads(path.read_text("utf-8")) if path.exists() else []
+    return {e["key"]: e for e in entries if e["report"] == report_date}
+
+
+def record(folder: Path, report_date: str, key: str, **entry) -> None:
+    """记一次核对。key 是要看的日期，或者 buy、sell；entry 里有 day、by、result，模型核对的还有 action、rewrite、text。"""
+    path = folder / "核对.json"
+    entries = json.loads(path.read_text("utf-8")) if path.exists() else []
+    path.write_text(json.dumps([*entries, {"report": report_date, "key": key} | entry], ensure_ascii=False, indent=1), "utf-8")
 
 
 def is_draft(root: Path, folder: Path) -> bool:

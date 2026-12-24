@@ -8,7 +8,7 @@ import pytest
 
 from astrareport import models, steps
 from astrareport.models import Call, ModelError
-from astrareport.steps import Work, events, sessions, verdict
+from astrareport.steps import Work, conclusion, events, sessions, verdict
 
 FAKE = r'''
 import json, pathlib, sys
@@ -27,6 +27,8 @@ if write:
     rules["bad"] = max(0, rules.get("bad", 0) - 1)
     (folder / "假设.toml").write_text(prompt, "utf-8")
     text = "【回应】改好了\n【交付】中性，拿着"
+elif "核对.md" in prompt:
+    text = rules["answer"]
 elif "复核" in prompt:
     text = "看过了\n" + rules.get("verdict", "还要改：没有\n分歧：没有")
 pathlib.Path("rules.json").write_text(json.dumps(rules), "utf-8")
@@ -112,6 +114,29 @@ def test_reviewer_out_of_quota_is_replaced(work, monkeypatch):
     monkeypatch.setattr(models, "status", lambda: [{"id": x, "ready": x != "claude"} for x in models.REVIEWERS])
     work("复核", again=True)
     assert work.asked()[-1]["who"] == "gpt"
+
+
+def test_check_records_the_answer_without_touching_old_data(work, monkeypatch):
+    fetched = []
+    monkeypatch.setattr(steps, "build_pack", lambda code, data: fetched.append(data))
+    folder = work.root / "output" / "600001-甲"
+    folder.mkdir(parents=True)
+    (work.root / "rules.json").write_text(json.dumps({"answer": "发电 2,900 亿，高于门槛。\n\n**结果：不用改**\n怎么做：持有的不动，没买的等\n要重写：否"}), "utf-8")
+    (work.root / "data/_任务/记录.jsonl").write_bytes(b"")
+    message = Work(work.root, {"kind": "check", "code": "600001", "name": "甲", "folder": "600001-甲", "writer": "gpt", "step": "取数", "again": False,
+                               "report": "2026-01-02", "key": "2026-04-30", "what": "看年报", "prices": "现价 80 元"}).check()
+    assert fetched == [work.root / "data" / "_核对"] and message.startswith("发电 2,900 亿") and "结果：不用改" in message and "重写" not in message
+    asked = work.asked()[0]
+    assert (asked["who"], asked["write"]) == ("gpt", False) and "看年报" in asked["prompt"] and "现价 80 元" in asked["prompt"] and "{" not in asked["prompt"]
+    saved = json.loads((folder / "核对.json").read_text("utf-8"))[0]
+    assert (saved["report"], saved["key"], saved["by"], saved["result"], saved["action"]) == ("2026-01-02", "2026-04-30", "GPT", "不用改", "持有的不动，没买的等")
+
+
+def test_conclusion():
+    found = conclusion("利润没达标。\n结果：要改主意。\n怎么做：卖三分之一。\n要重写：是，条件失效了")
+    assert found == {"result": "要改主意", "action": "卖三分之一", "rewrite": True, "text": "利润没达标。"}
+    loose = conclusion("说不清")
+    assert (loose["result"], loose["rewrite"], loose["text"]) == ("还不能判断", False, "说不清")
 
 
 def test_only_two_files_are_committed(work):

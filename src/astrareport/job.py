@@ -1,4 +1,4 @@
-"""后台写研报的开关：开始、停掉、接着写、现在到哪了。一次只写一家，真正干活的是 steps.py。
+"""后台任务的开关：写研报或核对一件事，开始、停掉、接着做、现在到哪了。一次只做一件，真正干活的是 steps.py。
 
 steps.py 是单独的程序，进度都写进 data/_任务/记录.jsonl，所以关掉网页再打开，进度还在。
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import models
 from .company import Company
-from .steps import STEPS, events, lock, note
+from .steps import CHECK_STEPS, STEPS, events, lock, note
 
 
 class JobError(RuntimeError):
@@ -27,18 +27,19 @@ class Jobs:
         self.process: subprocess.Popen | None = None
 
     def start(self, company: Company, writer: str) -> None:
-        self._must_be_idle()
-        self.desk.mkdir(parents=True, exist_ok=True)
-        self.log_path.write_bytes(b"")
-        folder = f"{company.code}-{company.name.replace('*', '')}"
-        self._launch({"code": company.code, "name": company.name, "folder": folder, "started": time.time(), "writer": writer, "step": STEPS[0], "again": False})
+        self._begin(kind="write", code=company.code, name=company.name, folder=f"{company.code}-{company.name.replace('*', '')}", writer=writer)
+
+    def check(self, report: dict, key: str, what: str, prices: str, writer: str) -> None:
+        """核对一件到期的事。key 是要看的日期，或者 buy、sell；what 和 prices 是给模型看的说明。"""
+        self._begin(kind="check", code=report["code"], name=report["name"], folder=report["folder"], writer=writer,
+                    report=report["date"], key=key, what=what, prices=prices)
 
     def resume(self, writer: str) -> None:
         """从中断的那一步接着做，可以换一家来写。"""
         self._must_be_idle()
         info = self._info()
         if not info:
-            raise JobError("没有可以接着写的研报")
+            raise JobError("没有可以接着做的事")
         self._launch(info | {"writer": writer, "step": self._step(self._events()) or STEPS[0], "again": True})
 
     def stop(self) -> None:
@@ -54,7 +55,7 @@ class Jobs:
         self.info_path.unlink(missing_ok=True)
 
     def state(self) -> dict | None:
-        """给网页看的现状。status：running 正在写，done 写完，stopped 用户停的，failed 没写成。"""
+        """给网页看的现状。kind：write 写研报，check 核对；status：running 正在做，done 做完，stopped 用户停的，failed 没做成。"""
         info = self._info()
         if not info:
             return None
@@ -62,13 +63,14 @@ class Jobs:
         raw = self.log_path.read_bytes()
         marks = events(raw)
         asked = next((e for e in reversed(marks) if e["kind"] in ("ask", "step")), {"kind": ""})  # 这一步还没请模型，就是程序自己在做
-        out = {k: info[k] for k in ("code", "name", "started", "writer")} | {"step": self._step(marks), "steps": STEPS, "message": ""}
+        out = {k: info[k] for k in ("kind", "code", "name", "started", "writer")} | {
+            "step": self._step(marks), "steps": CHECK_STEPS if info["kind"] == "check" else STEPS, "message": ""}
         out["who"], out["note"] = (models.NAMES[asked["who"]], models.read(raw[asked["at"]:])["now"]) if asked["kind"] == "ask" else ("", "")
         if running:
             return out | {"status": "running"}
         last = marks[-1] if marks else {"kind": ""}
         if last["kind"] == "stop":
-            return out | {"status": "stopped", "message": "你停掉了。已经写好的部分还在，可以接着写。"}
+            return out | {"status": "stopped", "message": "你停掉了，可以接着做。" + ("" if info["kind"] == "check" else "已经写好的部分还在。")}
         if last["kind"] == "end":
             return out | {"status": "done" if last["ok"] else "failed", "message": last["message"]}
         errors = (self.desk / "报错.txt").read_text("utf-8", "replace").split("\n") if (self.desk / "报错.txt").exists() else []
@@ -77,7 +79,14 @@ class Jobs:
 
     def _must_be_idle(self) -> None:
         if self._running():
-            raise JobError(f"正在写{self._info()['name']}，一次只写一家。等它写完，或者先停掉。")
+            info = self._info()
+            raise JobError(f"正在{'核对' if info['kind'] == 'check' else '写'}{info['name']}，一次只做一件。等它做完，或者先停掉。")
+
+    def _begin(self, **info) -> None:
+        self._must_be_idle()
+        self.desk.mkdir(parents=True, exist_ok=True)
+        self.log_path.write_bytes(b"")
+        self._launch(info | {"started": time.time(), "step": STEPS[0], "again": False})
 
     def _launch(self, info: dict) -> None:
         self._save(info)

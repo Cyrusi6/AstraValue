@@ -42,6 +42,27 @@ function drawBar(parent, report, price, label) {
   mark("sell", report.sell, `${yuan(report.sell)}以上卖`);
 }
 
+// 除息后买卖价跟着降，写清降了多少，免得和研报正文对不上。
+function payoutNote(report, now) {
+  if (!now.payouts_known) return "写稿后有没有除息没查到，买卖价还是写稿时的。";
+  if (!now.payouts.length) return "";
+  const days = now.payouts.map((p) => `${deadline(p.date)}每股派 ${yuan(p.cash)}` + (p.extra ? `、送转 ${p.extra} 股` : ""));
+  return `已除息：${days.join("；")}。买入价从 ${yuan(report.buy)}调到 ${yuan(now.buy)}，卖出价从 ${yuan(report.sell)}调到 ${yuan(now.sell)}。`;
+}
+
+// 上次核对的结果。text 是模型写的理由，点开才看。
+function drawCheck(parent, check) {
+  if (!check) return;
+  const box = add(parent, "div", "check");
+  add(box, "p", "", `${deadline(check.day)}${check.by === "你" ? "，你看过了" : `，${check.by} 核对：${check.result}`}`);
+  if (check.action) add(box, "p", "", check.action);
+  if (check.text) {
+    const more = add(box, "details");
+    add(more, "summary", "", "看理由");
+    add(more, "p", "", check.text);
+  }
+}
+
 // 一句话说清现在处在什么位置。
 function signal(now) {
   if (now.state === "buy") return "到买入价了。买之前先看研报里写的条件是否还成立。";
