@@ -2,7 +2,7 @@
 
 const count = document.getElementById("count"), notify = document.getElementById("notify");
 
-// 一家公司现在要处理的事：到了价位的，和到了日子的。done 表示今天已经处理过，只留着显示结果。
+// 一家公司现在要处理的事：到了价位的，和到了日子的。done 表示已经处理过，只留着显示结果；old 表示写稿时就到价了，处理一次就够。
 function things(report, now) {
   const dated = report.todo.map((x) => ({ ...x, text: `到日子了：${x.text}`, done: false }));
   if (!now || !now.hit) return dated;
@@ -16,7 +16,7 @@ function drawThing(parent, report, item) {
   const row = add(box, "div", "row"), button = (label, action) => (add(row, "button", "button", label).onclick = action);
   if (check && check.rewrite) button("重写研报", () => begin(report.code, true));
   button(check && check.by !== "你" ? "再核对一次" : "让模型核对", () => askCheck(report.code, item.key));
-  if (!item.done) button(item.key === "buy" || item.key === "sell" ? "知道了，今天不再提醒" : "知道了", () => seen(report.code, item.key));
+  if (!item.done) button(item.old === false ? "知道了，今天不再提醒" : "知道了", () => seen(report.code, item.key));
 }
 
 async function askCheck(code, key) {

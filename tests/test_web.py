@@ -77,7 +77,7 @@ def test_price_hit_reminds_once_a_day():
 
 def test_price_already_hit_when_written_reminds_only_once():
     first = look(105, wrote=110)["hit"]
-    assert "105 元，在卖出价 100 元以上，写研报时就是" in first["text"] and not first["done"]
+    assert "105 元，在卖出价 100 元以上，写研报时就是" in first["text"] and first["old"] and not first["done"]
     assert look(105, wrote=110, sell={"day": "2026-01-05"})["hit"]["done"]
     assert not look(69, wrote=110, sell={"day": "2026-01-05"})["hit"]["done"]  # 后来跌到买入价，是新情况
 
