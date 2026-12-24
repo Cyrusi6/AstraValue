@@ -8,6 +8,7 @@
   <form id="ask" class="ask">
     <input id="company" aria-label="公司名或代码" placeholder="输入公司名或六位代码" autocomplete="off">
     <button class="button main">写研报</button>
+    <fieldset id="writers"><legend>谁来写</legend></fieldset>
   </form>
   <div id="reply" aria-live="polite"></div>
   <div id="job"></div>
@@ -71,6 +72,7 @@ async function refresh() {
 
 refresh();
 refreshJob();
+refreshWriters();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); refreshJob(); } });
 </script>
 </html>

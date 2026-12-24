@@ -1,9 +1,43 @@
-// 首页上半部分：输入公司名发起研报，显示正在写的那一份走到哪了。
+// 首页上半部分：输入公司名、选谁来写、发起研报，显示正在写的那一份走到哪了。
 
 const ask = document.getElementById("ask"), company = document.getElementById("company"), button = ask.querySelector("button");
 const replyBox = document.getElementById("reply"), jobBox = document.getElementById("job");
 const STATUS = { running: "正在写", done: "写完了", stopped: "已停", failed: "没写成" };
+const WRITERS = { claude: "Claude", gpt: "GPT", gemini: "Gemini" };
+const writersBox = document.getElementById("writers");
 let shown = "";
+
+const picked = () => writersBox.querySelector("input:checked").value;
+
+// 三个选项先显示出来，能不能用要问各家的程序，几秒后补上。
+function drawWriters() {
+  for (const [id, name] of Object.entries(WRITERS)) {
+    const label = add(writersBox, "label"), radio = add(label, "input");
+    Object.assign(radio, { type: "radio", name: "writer", value: id, checked: id === (localStorage.writer || "claude") });
+    radio.onchange = () => (localStorage.writer = id);
+    add(label, "b", "", name);
+    add(label, "span", "soft", "正在查能不能用");
+  }
+  add(writersBox, "p", "soft", "写完自动换一家能用的来审。中途没写成，可以在这里换一家再点“接着写”。");
+}
+
+async function refreshWriters() {
+  const show = (id, ready, text) => {
+    const radio = writersBox.querySelector(`[value=${id}]`);
+    radio.disabled = ready === false;
+    radio.parentElement.classList.toggle("off", ready === false);
+    radio.parentElement.querySelector("span").textContent = text;
+  };
+  try {
+    for (const one of await get("/api/models")) show(one.id, one.ready, one.text);
+  } catch (error) {
+    for (const id of Object.keys(WRITERS)) show(id, null, "没查到能不能用");
+  }
+  if (writersBox.querySelector("input:checked").disabled) {
+    const usable = writersBox.querySelector("input:not(:disabled)"); // 选着的那家用不了，先换到能用的，不改记住的选择
+    if (usable) usable.checked = true;
+  }
+}
 
 function say(text, label, action) {
   replyBox.replaceChildren();
@@ -16,11 +50,12 @@ function say(text, label, action) {
 async function send(rewrite) {
   const name = company.value.trim();
   if (!name) return say("先输入公司名或代码。");
+  if (writersBox.querySelector("input:checked").disabled) return say("三家现在都用不了，原因写在各自的名字后面。");
   say("");
   button.disabled = true;
   button.textContent = "正在找这家公司";
   try {
-    const reply = await post("/api/job", { company: name, rewrite });
+    const reply = await post("/api/job", { company: name, writer: picked(), rewrite });
     if (reply.confirm) return say(reply.confirm, "确定重写", () => send(true));
     company.value = "";
     drawJob(reply);
@@ -34,7 +69,7 @@ async function send(rewrite) {
 
 async function act(action) {
   try {
-    drawJob(await post("/api/job/" + action));
+    drawJob(await post("/api/job/" + action, action === "resume" ? { writer: picked() } : {}));
     say("");
   } catch (error) {
     say(error.message);
@@ -58,7 +93,7 @@ function drawJob(job) {
     const li = add(steps, "li", job.status === "done" || i < at ? "past" : i === at ? "now" : "", name);
     if (i === at && job.status !== "done") li.setAttribute("aria-current", "step");
   });
-  if (job.status === "running") add(box, "p", "soft", job.note ? "最近：" + job.note : "刚启动，还没有消息");
+  if (job.status === "running") add(box, "p", "soft", (job.who ? job.who + "：" : "") + (job.note || (job.who ? "刚开始，还没有消息" : job.step === "取数" ? "正在取数据" : "程序正在处理这一步")));
   if (job.message) add(box, "p", "message", job.message);
 
   const addAction = (label, action) => (add(box, "button", "button", label).onclick = () => act(action));
@@ -79,5 +114,6 @@ async function refreshJob() {
   }
 }
 
+drawWriters();
 ask.onsubmit = (event) => { event.preventDefault(); send(false); };
 setInterval(() => { if (!document.hidden && shown && JSON.parse(shown)?.status === "running") refreshJob(); }, 4000);

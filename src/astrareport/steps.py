@@ -1,0 +1,216 @@
+"""写一份研报的完整过程：python -m astrareport.steps，由 job.py 在后台启动。
+
+顺序和 prompts/流程.md 一样。写稿、审稿、修改、复核交给模型，取数、检查、出成品、提交由程序做。
+走到哪、谁在做、结果如何，都一行行写进 data/_任务/记录.jsonl，模型的原始输出也在里面。
+"""
+from __future__ import annotations
+
+import json
+import msvcrt
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import fitz
+
+from . import models
+from .models import ModelError, Place
+from .pack import build_pack
+from .report import make
+
+STEPS = ["取数", "写稿", "审稿", "修改", "复核", "定稿"]
+RULES = """你在后台运行，没有人能回答问题，也没有人能批准权限。你只做这一步，别的步骤由程序和别的模型做：不要自己去取数、请人审稿、出 PDF 或提交 Git。
+项目根目录是 {root}，下面的路径都从那里算起，读文件用完整路径。被拒绝的操作不要重试。"""
+WRITE_RULES = """能改的只有 output/{folder}/ 里的文件。不写临时脚本；要算的数都写进 假设.toml 由程序算。
+生成并检查只用这一条命令，不加管道和重定向：
+python -m astrareport.report "{root}/output/{folder}" --data "{root}/data" --no-pdf"""
+WRITE = """按 prompts/流程.md 的“写稿”这一步，写{name}（{code}）的研报，直到上面那条命令没有“要改”。资料已经取好，在 data/{folder}/；pack.json 里 checks 没通过的要查清原因，gaps 里影响判断的上网补。"""
+OLD_DRAFT = "文件夹里的旧稿是以前写的，按新资料重写，不要照抄。"
+AGAIN = "这一步刚才中断过。先看 output/{folder} 里已经做到哪，从那里接着做。"
+REVIEW = """你没有参与写稿。按 prompts/审稿.md 完整审一遍 output/{folder}/ 这份研报。只读，不改任何文件。
+最后一条消息就是完整的审稿意见。"""
+FIX = """按 prompts/流程.md 的“修改”这一步，处理 data/_任务/审稿意见.md 里的意见，改到上面那条命令没有“要改”。"""
+RECHECK = """按 prompts/流程.md 的“复核”这一步，看 output/{folder}/ 改得对不对。只读，不改任何文件。
+审稿意见在 data/_任务/审稿意见.md，写稿方的回应在 data/_任务/修改说明.md。
+再看一遍 data/_任务/成品/ 里的图片，那是 PDF 的每一页：图能不能显示，表有没有错位，结论页不看正文能不能照着做。
+最后两行固定这样写，每行一句话：
+还要改：没有（或者写清要改什么）
+分歧：没有（或者写你仍不同意评级的关键原因）"""
+LAST = "复核的人说还有没改对的：\n{left}\n\n改掉，直到上面那条命令没有“要改”。"
+PROBLEMS = "程序检查还没通过：\n{problems}\n\n改掉，直到上面那条命令没有“要改”。"
+DELIVER = """最后一条消息分两部分，每部分前面单独一行写标记：
+【回应】每条“必须改”是怎么改的；不成立的写明证据。
+【交付】给用户看的说明，按 prompts/流程.md 的“交付”这一步写。会原样显示在网页上：不超过 300 字，用短段落，不用表格和 Markdown 符号，不写是谁审的。"""
+
+
+class Work:
+    def __init__(self, root: Path, info: dict):
+        self.root, self.info = root, info
+        self.folder, self.desk = root / "output" / info["folder"], root / "data" / "_任务"
+        self.words = info | {"root": root.as_posix()}
+
+    def run(self) -> str:
+        """从 info["step"] 那一步开始往下走，返回给用户看的交付说明。"""
+        writer, begin = self.info["writer"], STEPS.index(self.info["step"])
+        old = self.folder.exists() and any(self.folder.iterdir())
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for step in STEPS[begin:]:
+            note(self.desk, kind="step", step=step)
+            again = AGAIN if step == STEPS[begin] and self.info["again"] else ""
+            if step == "取数":
+                build_pack(self.info["code"], self.root / "data")
+            elif step == "写稿":
+                self.ask(writer, True, WRITE, again or (OLD_DRAFT if old else ""))
+                self.pass_check(writer)
+            elif step == "审稿":
+                self.save("审稿意见.md", self.ask(models.reviewer(writer, models.status()), False, REVIEW, fresh=True))
+            elif step == "修改":
+                self.save("修改说明.md", self.ask(writer, True, FIX, again, DELIVER))
+                self.pass_check(writer)
+            elif step == "复核":
+                self.publish()
+                reply = self.ask(models.reviewer(writer, models.status(), self.last_reviewer()), False, RECHECK)
+                left, dissent = verdict(reply)
+                if left:
+                    self.save("修改说明.md", self.ask(writer, True, LAST, DELIVER, left=left))
+                    self.pass_check(writer)
+                self.save("分歧.md", dissent)
+            else:
+                rating = self.publish()
+                self.commit(rating)
+        said = (self.desk / "修改说明.md").read_text("utf-8").split("【交付】")[-1].strip()
+        dissent = (self.desk / "分歧.md").read_text("utf-8")
+        who = self.last_reviewer()
+        by = models.NAMES[who] + ("（另开一份，因为当时别家都用不了）" if who == writer else "")
+        return f"{said}\n\n{models.NAMES[writer]} 写稿，{by} 审稿。" + (f"审稿方仍有不同看法：{dissent}" if dissent else "双方对评级没有分歧。")
+
+    def ask(self, who: str, write: bool, *parts: str, fresh: bool = False, **more: str) -> str:
+        """请一家模型做一件事，返回它最后说的话。同一家在这份研报里说过话，就接着那次说；fresh 表示要一个没有记忆的。"""
+        prompt = "\n\n".join(p for p in (RULES, WRITE_RULES if write else "", *parts) if p)
+        for key, value in (self.words | more).items():
+            prompt = prompt.replace("{" + key + "}", str(value))
+        session = None if fresh else sessions(self.log()).get((who, write))
+        call = models.call(who, prompt, Place(self.root, self.folder, write), session)
+        note(self.desk, kind="ask", who=who, write=write)
+        with (self.desk / "记录.jsonl").open("ab") as log:
+            start = log.tell()
+            subprocess.run(call.args, cwd=call.cwd, env=models.environment(), stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW,
+                           **({"input": call.prompt.encode("utf-8")} if call.prompt is not None else {"stdin": subprocess.DEVNULL}))
+        seen = models.read(self.log()[start:])
+        if not seen["done"]:
+            raise ModelError(models.reason(who, seen))
+        return seen["said"]
+
+    def pass_check(self, writer: str) -> None:
+        """模型说写完不算数，程序再查一遍；没过就让它再改一次。"""
+        for last in (False, True):
+            try:
+                problems = make(self.folder, self.root / "data", pdf=False)[1]
+            except (ValueError, LookupError, TypeError, OSError) as exc:  # 假设文件写坏了也会到这里
+                problems = [f"{type(exc).__name__}：{exc}"]
+            if not problems:
+                return
+            if last:
+                raise ModelError("研报没有通过检查：" + "；".join(problems)[:600])
+            self.ask(writer, True, PROBLEMS, problems="\n".join(problems))
+
+    def publish(self) -> str:
+        """出网页和 PDF，再把每一页存成图片给复核的人看。返回评级。"""
+        page, problems, _ = make(self.folder, self.root / "data")
+        if problems:
+            raise ModelError("研报没有通过检查：" + "；".join(problems)[:600])
+        shots = self.desk / "成品"
+        shots.mkdir(exist_ok=True)
+        for old in shots.glob("*.png"):
+            old.unlink()
+        with fitz.open(page.with_suffix(".pdf")) as pdf:
+            for i, sheet in enumerate(pdf, 1):
+                sheet.get_pixmap(dpi=80).save(shots / f"第{i:02}页.png")
+        summary = json.loads((self.folder / "摘要.json").read_text("utf-8"))
+        return f"{summary['rating']}（{summary['date']} 股价）"
+
+    def commit(self, rating: str) -> None:
+        """只提交正文和假设这两个文件，不推送。"""
+        files = [str(self.folder / name) for name in ("研报.md", "假设.toml")]
+        self.git("add", "--", *files)
+        if self.git("status", "--porcelain", "--", *files).strip():
+            by = f"{models.NAMES[self.info['writer']]} 写稿，{models.NAMES[self.last_reviewer()]} 审稿"
+            self.git("commit", "-m", f"{self.info['name']}研报：{rating}", "-m", by, "--", *files)
+
+    def git(self, *args: str) -> str:
+        done = subprocess.run(["git", *args], cwd=self.root, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+        if done.returncode:
+            raise ModelError("研报写好了，但没能存进 Git：" + done.stderr.decode("utf-8", "replace").strip()[-300:])
+        return done.stdout.decode("utf-8", "replace")
+
+    def last_reviewer(self) -> str:
+        return next(e["who"] for e in reversed(events(self.log())) if e["kind"] == "ask" and not e["write"])
+
+    def save(self, name: str, text: str) -> None:
+        (self.desk / name).write_text(text, "utf-8")
+
+    def log(self) -> bytes:
+        return (self.desk / "记录.jsonl").read_bytes()
+
+
+def note(desk: Path, **event) -> None:
+    """程序自己记的一行，带 kind，和模型的输出区分开。"""
+    with (desk / "记录.jsonl").open("ab") as log:
+        log.write(b"\n" + json.dumps({"astrareport": 1} | event, ensure_ascii=False).encode() + b"\n")
+
+
+def events(raw: bytes) -> list[dict]:
+    """读出程序自己记的那些行；at 是这一行结束的位置，后面跟着的就是模型的输出。"""
+    found, at = [], 0
+    for line in raw.splitlines(keepends=True):
+        at += len(line)
+        if line.startswith(b'{"astrareport"'):
+            found.append(json.loads(line) | {"at": at})
+    return found
+
+
+def sessions(raw: bytes) -> dict[tuple[str, bool], str]:
+    """每家最近一次的会话编号，写稿和审稿分开算。"""
+    found, marks = {}, events(raw)
+    for mark, after in zip(marks, [*marks[1:], {"at": len(raw)}]):
+        if mark["kind"] == "ask" and (session := models.read(raw[mark["at"]:after["at"]])["session"]):
+            found[mark["who"], mark["write"]] = session
+    return found
+
+
+def verdict(reply: str) -> tuple[str, str]:
+    """从复核意见里取出还要改什么、对评级有没有分歧。没按格式写，就把整段当成要改的。"""
+    left, dissent = (re.findall(rf"^\W*{key}\W*[：:]\W*(.+)", reply, re.M) for key in ("还要改", "分歧"))
+    none = lambda text: re.match(r"(没有|无)\W*$", text.strip())
+    return ("" if none(left[-1]) else left[-1].strip()) if left else reply, "" if not dissent or none(dissent[-1]) else dissent[-1].strip()
+
+
+def lock(desk: Path):
+    """占住这把锁就表示正在写，程序不管怎么退出，系统都会松开。占不到返回 None。"""
+    handle = (desk / "锁").open("a+b")
+    try:
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        return handle
+    except OSError:
+        handle.close()
+        return None
+
+
+def main() -> int:
+    root = Path.cwd()
+    desk = root / "data" / "_任务"
+    held = lock(desk)
+    if not held:
+        return 1
+    try:
+        message, ok = Work(root, json.loads((desk / "状态.json").read_text("utf-8"))).run(), True
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:  # 其他错误是程序自己的毛病，原样留在记录里
+        message, ok = str(exc), False
+    note(desk, kind="end", ok=ok, message=message)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

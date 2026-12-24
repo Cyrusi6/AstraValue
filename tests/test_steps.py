@@ -1,0 +1,134 @@
+"""写研报的全过程：用一个假模型走完六步，看谁写谁审、接着写、换一家、复核没过和各种失败。"""
+import json
+import subprocess
+import sys
+
+import fitz
+import pytest
+
+from astrareport import models, steps
+from astrareport.models import Call, ModelError
+from astrareport.steps import Work, events, sessions, verdict
+
+FAKE = r'''
+import json, pathlib, sys
+who, write, session, rules = sys.argv[1], sys.argv[2] == "True", sys.argv[3], json.loads(pathlib.Path("rules.json").read_text("utf-8"))
+prompt = sys.stdin.buffer.read().decode("utf-8")
+with open("asked.jsonl", "a", encoding="utf-8") as f:
+    f.write(json.dumps({"who": who, "write": write, "session": session, "prompt": prompt}) + "\n")
+out = lambda **e: print(json.dumps(e), flush=True)
+out(type="thread.started", thread_id=f"{who}-{write}")
+folder = pathlib.Path("output/600001-甲")
+if who in rules.get("empty", []):
+    out(type="error", message="You've hit your usage limit"); sys.exit(1)
+text = "看完了"
+if write:
+    (folder / "研报.md").write_text("坏" if rules.get("bad", 0) else "好", "utf-8")
+    rules["bad"] = max(0, rules.get("bad", 0) - 1)
+    (folder / "假设.toml").write_text(prompt, "utf-8")
+    text = "【回应】改好了\n【交付】中性，拿着"
+elif "复核" in prompt:
+    text = "看过了\n" + rules.get("verdict", "还要改：没有\n分歧：没有")
+pathlib.Path("rules.json").write_text(json.dumps(rules), "utf-8")
+out(type="item.completed", item={"type": "agent_message", "text": text})
+out(type="turn.completed")
+'''
+
+
+@pytest.fixture
+def work(tmp_path, monkeypatch):
+    git = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+    git("init"), git("config", "user.name", "t"), git("config", "user.email", "t@example.com")
+    (tmp_path / "fake.py").write_text(FAKE, "utf-8")
+    (tmp_path / "data" / "_任务").mkdir(parents=True)
+
+    def make(folder, data, pdf=True):
+        problems = ["缺图"] if (folder / "研报.md").read_text("utf-8") == "坏" else []
+        if pdf and not problems:
+            with fitz.open() as doc:
+                doc.new_page()
+                doc.save(folder / "甲研报.pdf")
+            (folder / "摘要.json").write_text(json.dumps({"rating": "中性", "date": "2026-01-02"}), "utf-8")
+        return folder / "甲研报.html", problems, []
+    monkeypatch.setattr(steps, "make", make)
+    monkeypatch.setattr(steps, "build_pack", lambda code, data: None)
+    monkeypatch.setattr(models, "status", lambda: [{"id": x, "ready": True} for x in models.REVIEWERS])
+    monkeypatch.setattr(models, "call", lambda who, prompt, place, session=None: Call([sys.executable, "-X", "utf8", "fake.py", who, str(place.write), session or ""], place.root, prompt))
+
+    def go(step="取数", writer="gemini", again=False, **rules):
+        (tmp_path / "rules.json").write_text(json.dumps(rules), "utf-8")
+        if not again:
+            (tmp_path / "data/_任务/记录.jsonl").write_bytes(b"")
+            (tmp_path / "asked.jsonl").write_text("", "utf-8")
+        return Work(tmp_path, {"code": "600001", "name": "甲", "folder": "600001-甲", "writer": writer, "step": step, "again": again}).run()
+    go.root = tmp_path
+    go.asked = lambda: [json.loads(x) for x in (tmp_path / "asked.jsonl").read_text("utf-8").splitlines()]
+    go.log = lambda: (tmp_path / "data/_任务/记录.jsonl").read_bytes()
+    go.commits = lambda: subprocess.run(["git", "log", "--format=%s|%b"], cwd=tmp_path, capture_output=True, encoding="utf-8").stdout.strip()
+    return go
+
+
+def test_whole_way(work):
+    message = work()
+    assert message == "中性，拿着\n\nGemini 写稿，Claude 审稿。双方对评级没有分歧。"
+    assert [(x["who"], x["write"], x["session"]) for x in work.asked()] == [("gemini", True, ""), ("claude", False, ""), ("gemini", True, "gemini-True"), ("claude", False, "claude-False")]
+    assert [e["step"] for e in events(work.log()) if e["kind"] == "step"] == steps.STEPS
+    assert work.commits() == "甲研报：中性（2026-01-02 股价）|Gemini 写稿，Claude 审稿"
+    assert (work.root / "data/_任务/审稿意见.md").read_text("utf-8") == "看完了" and (work.root / "data/_任务/成品/第01页.png").exists()
+    first = work.asked()[0]["prompt"]
+    assert "写甲（600001）的研报" in first and "--no-pdf" in first and "{" not in first and "旧稿" not in first
+    assert "--no-pdf" not in work.asked()[1]["prompt"] and "只读" in work.asked()[1]["prompt"]
+
+
+def test_rewrite_ignores_old_draft(work):
+    work()
+    work()
+    assert "旧稿" in work.asked()[0]["prompt"]
+
+
+def test_failed_check_goes_back_once(work):
+    work(bad=1)
+    assert "缺图" in work.asked()[1]["prompt"] and work.asked()[1]["session"] == "gemini-True"
+    with pytest.raises(ModelError, match="没有通过检查：缺图"):
+        work(bad=2)
+
+
+def test_recheck_sends_it_back_and_reports_dissent(work):
+    message = work(verdict="还要改：第 5 节的税率还是错的\n分歧：长期增速偏高")
+    assert "第 5 节的税率还是错的" in work.asked()[-1]["prompt"] and work.asked()[-1]["write"] and len(work.asked()) == 5
+    assert message.endswith("审稿方仍有不同看法：长期增速偏高")
+
+
+def test_out_of_quota_then_another_model_goes_on(work):
+    with pytest.raises(ModelError, match="Gemini 的额度用完了"):
+        work(empty=["gemini"])
+    assert work("写稿", "gpt", again=True).endswith("GPT 写稿，Claude 审稿。双方对评级没有分歧。")
+    asked = work.asked()[1]
+    assert asked["who"] == "gpt" and asked["session"] == "" and "刚才中断过" in asked["prompt"]
+
+
+def test_reviewer_out_of_quota_is_replaced(work, monkeypatch):
+    work()
+    monkeypatch.setattr(models, "status", lambda: [{"id": x, "ready": x != "claude"} for x in models.REVIEWERS])
+    work("复核", again=True)
+    assert work.asked()[-1]["who"] == "gpt"
+
+
+def test_only_two_files_are_committed(work):
+    (work.root / "别的.txt").write_text("x", "utf-8")
+    subprocess.run(["git", "add", "别的.txt"], cwd=work.root, check=True)
+    work()
+    names = subprocess.run(["git", "-c", "core.quotepath=off", "show", "--name-only", "--format="], cwd=work.root, capture_output=True, encoding="utf-8").stdout.split()
+    assert sorted(names) == ["output/600001-甲/假设.toml", "output/600001-甲/研报.md"]
+
+
+def test_verdict():
+    assert verdict("还要改：没有\n分歧：没有。") == ("", "") and verdict("**还要改：** 无\n**分歧：** 增速偏高") == ("", "增速偏高")
+    assert verdict("还要改：没有写清税率") == ("没有写清税率", "") and verdict("税率不对") == ("税率不对", "")
+
+
+def test_sessions_keep_the_latest_of_each(tmp_path):
+    raw = b""
+    for who, write, thread in (("gpt", True, "a"), ("gpt", False, "b"), ("gpt", True, "c")):
+        raw += json.dumps({"astrareport": 1, "kind": "ask", "who": who, "write": write}).encode() + b"\n" + json.dumps({"type": "thread.started", "thread_id": thread}).encode() + b"\n"
+    assert sessions(raw) == {("gpt", True): "c", ("gpt", False): "b"}
