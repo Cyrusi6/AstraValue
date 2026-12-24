@@ -74,6 +74,27 @@ def shifted(path: Path, data_dir: Path, c: dict, numbers: dict[str, Number]) -> 
     return found
 
 
+def clash(path: Path, data_dir: Path, c: dict, numbers: dict[str, Number], price: float) -> str:
+    """合理价值和长期回报是不是同一套算法。要求正好等于长期回报时，现价应当落在合理价值区间里；不在就返回要改的话。
+
+    只核对估值跟着要求走的研报。例如只用市盈率估值的，两个数本来就是两种算法，不能这样比。
+    """
+    if any(c.get(key) not in numbers for key in KEYS):
+        return ""
+    long, ends = numbers[c["long_return"]], (c["value_low"], c["value_high"])
+    move = lambda by: load(path, data_dir, dict.fromkeys(c["hurdle_moves"], by))[1]
+    try:
+        probe, now = move(0.005), move(long.value - numbers[c["hurdle"]].value)
+    except ReportError:  # 长期回报低过了假设的长期增速，价值没有上限，比不了
+        return ""
+    if any(probe[end].value == numbers[end].value for end in ends):  # 要求变了，估值不动
+        return ""
+    if now[ends[0]].value * 0.99 <= price <= now[ends[1]].value * 1.01:  # 留一点余地给取整
+        return ""
+    return (f"合理价值和长期回报对不上：“至少该赚多少”换成长期回报 {long.text()}，现价 {price:g} 元就该落在合理价值区间里，算出来却是 {worth(c, now)}。"
+            "多半是两边用了不同的假设或口径，改成同一套")
+
+
 def section(path: Path, data_dir: Path, spec: dict, numbers: dict[str, Number], price: float, second: tuple | None) -> str:
     """排在结论后面的一块。结论还没写全时先不排，由检查去提醒。"""
     c = spec["conclusion"]

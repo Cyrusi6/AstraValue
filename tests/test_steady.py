@@ -45,6 +45,15 @@ def test_table_shows_what_a_small_change_does(run):  # noqa: F811
     assert html.count("<td class=\"\">够</td>") == 5 and "够不够" in html  # 长期 6.2%，都够
 
 
+def test_value_and_long_return_must_share_one_method(run):  # noqa: F811
+    other = LINKED.replace("lambda r: eps / r, 0)", "lambda r: eps * 0.8 / r, 0)")  # 长期回报少算两成利润，合理价值没少算
+    page, problems, _ = run(other)
+    assert len(problems) == 1 and "换成长期回报 5.0%" in problems[0] and "现价 80 元" in problems[0] and not page.with_suffix(".pdf").exists()
+    assert "换成长期回报 3.5%" in run(LINKED.replace("lambda r: eps / r, 0)", "lambda r: eps * 0.56 / r, 0)"))[1][0]
+    by_multiple = TOML.replace("lambda r: eps / r, 0)", "lambda r: eps * 0.8 / r, 0)")  # 只用市盈率估值，不能这样比
+    assert run(by_multiple)[1] == []
+
+
 def test_moves_must_be_right(run):  # noqa: F811
     with pytest.raises(ReportError, match="hurdle_moves：列出"):
         run(TOML.replace('hurdle_moves = ["need"]\n', ""))

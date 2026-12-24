@@ -26,6 +26,8 @@ def make(folder: Path, data_root: Path = Path("data"), pdf: bool = True) -> tupl
     text = (folder / "研报.md").read_text("utf-8")
     html = build(spec, text, numbers, pack, folder / "图", steady.section(source, data_dir, spec, numbers, pack["quote"]["price"], second))
     problems, notes = check(spec, text, numbers, html)
+    if said := steady.clash(source, data_dir, spec["conclusion"], numbers, pack["quote"]["price"]):
+        problems.append(said)
     page = folder / f"{pack['company']['name'].replace('*', '')}研报.html"
     page.write_text(html, "utf-8")
     table = [asdict(x) | {"display": x.text()} for x in numbers.values()]
