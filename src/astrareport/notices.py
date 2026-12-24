@@ -9,6 +9,7 @@ import re
 import shutil
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 
 from . import mineru
@@ -17,9 +18,19 @@ from .filings import FILES, announcements, day, pdf_text
 from .http import FetchError, Http
 
 FOLDER, INDEX = "公告", "公告/目录.json"
-SKIP = re.compile("法律意见|核查意见|会计师|审计|鉴证|证券股份有限公司|证券有限责任公司|国际金融股份有限公司|持续督导|受托管理|信用评级|募集说明书|面向专业投资者|"
-                  "年度报告|季度报告|英文|H股公告|会议资料|股东会的?通知|名单|章程|制度|细则|资金占用|回购.{0,12}进展")
+ROUTINE = ("法律意见|核查意见|会计师|审计|鉴证|证券股份有限公司|证券有限责任公司|国际金融股份有限公司|持续督导|受托管理|信用评级|募集说明书|面向专业投资者|"
+           "英文|H股公告|会议资料|股东会的?通知|名单|章程|制度|细则|资金占用|回购.{0,12}进展")
+SKIP = re.compile(ROUTINE + "|年度报告|季度报告")  # 财报另有 filings.py 取全文
+QUIET = re.compile(ROUTINE + "|摘要")  # 提醒用户时不列的
 LARGEST = 3000  # KB。再大的多半是整本报告或扫描件
+
+
+def fetch_new(http: Http, company: Company, since: str) -> list[dict]:
+    """since 那天之后新出的公告，新的在前，例行的不列。key 以“公告”开头，后面是巨潮的编号。"""
+    days = (date.today() - date.fromisoformat(since)).days
+    found = announcements(http, company, "新公告-" + company.code, days) if days > 0 else []
+    return [{"key": "公告" + Path(a["adjunctUrl"]).stem, "date": day(a), "title": re.sub(r"<[^>]+>", "", a["announcementTitle"]).strip(), "url": FILES + a["adjunctUrl"]}
+            for a in sorted(found, key=lambda a: a["announcementTime"], reverse=True) if day(a) > since and not QUIET.search(a["announcementTitle"])]
 
 
 def fetch_notices(http: Http, company: Company, folder: Path) -> dict:

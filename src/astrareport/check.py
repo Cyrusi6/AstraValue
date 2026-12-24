@@ -48,6 +48,8 @@ def check(spec: dict, text: str, numbers: dict[str, Number], html: str) -> tuple
             problems.append(f"{who}里没有写出 {key} 填的价位 {c[key]}")
     if not c.get("watch") or not all(type(w.get("date")) is date and w.get("what") for w in c["watch"]):
         problems.append("结论的 watch 至少要有一条，每条写 date（不加引号的日期）和 what")
+    problems += [f"watch 的 period 要写等的那份财报的报告期，例如 2026-12-31，不加引号，现在是 {w['period']!r}" for w in c.get("watch", [])
+                 if "period" in w and not (type(w["period"]) is date and (w["period"].month, w["period"].day) in ((3, 31), (6, 30), (9, 30), (12, 31)))]
 
     risks = re.findall(rf"^#+ [^\n]*{RISK_TITLE}[^\n]*\n(.*?)(?=^#|\Z)", text, re.M | re.S)
     if len(risks) != 1:

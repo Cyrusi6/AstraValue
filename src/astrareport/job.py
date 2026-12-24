@@ -66,7 +66,7 @@ class Jobs:
         self.clear()
 
     def check(self, report: dict, key: str, what: str, prices: str, writer: str) -> None:
-        """核对一件到期的事。key 是要看的日期，或者 buy、sell；what 和 prices 是给模型看的说明。"""
+        """核对一件到期的事。key 是要看的日期、buy、sell，或者一条公告的编号；what 和 prices 是给模型看的说明。"""
         self._begin(kind="check", code=report["code"], name=report["name"], folder=report["folder"], writer=writer,
                     report=report["date"], key=key, what=what, prices=prices)
 

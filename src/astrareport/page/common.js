@@ -74,6 +74,19 @@ function drawCheck(parent, check) {
   }
 }
 
+// 要看的一件事哪天到：公司约了披露日的写那一天，没约的是研报写的最晚日期。
+const when = (item) => deadline(item.on) + (item.appointed ? "（公司约定的披露日）" : "前");
+
+// 一条公告：日期、能点开原文的标题，以及核对过的结果。返回这一行，方便再加按钮。
+function drawNotice(parent, notice) {
+  const row = add(parent, "li"), link = add(row, "a", "", notice.title);
+  row.prepend(Object.assign(document.createElement("span"), { className: "soft", textContent: notice.date + "　" }));
+  link.href = notice.url;
+  link.target = "_blank";
+  drawCheck(row, notice.check);
+  return row;
+}
+
 // 一句话说清现在处在什么位置。
 function signal(now) {
   if (now.state === "buy") return "到买入价了。买之前先看研报里写的条件是否还成立。";

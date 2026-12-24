@@ -144,6 +144,30 @@ def test_rewrite_ignores_old_draft(work):
     assert "旧稿" in work.asked()[1]["prompt"]
 
 
+def test_rewrite_settles_with_the_last_final_report(work, monkeypatch):
+    kept = []
+
+    def keep(folder):  # 真的 keep 在 test_previous.py 里测
+        kept.append((folder / "研报.md").read_text("utf-8"))
+        (folder / "上一稿.json").write_text("{}", "utf-8")
+    monkeypatch.setattr(steps.previous, "keep", keep)
+    monkeypatch.setattr(steps.previous, "FILE", "上一稿.json")
+    folder = work.root / "output" / "600001-甲"
+    folder.mkdir(parents=True)
+    for name in ("研报.md", "假设.toml", "独立判断.toml"):
+        (folder / name).write_text("旧", "utf-8")
+    subprocess.run(["git", "add", "output"], cwd=work.root), subprocess.run(["git", "commit", "-qm", "旧稿"], cwd=work.root)
+    with pytest.raises(ModelError):
+        work(empty=["gemini"])
+    assert kept == ["旧"] and "重写时先对账" in work.asked()[1]["prompt"]
+    work("写稿", "gpt", again=True)
+    assert "重写时先对账" in work.asked()[2]["prompt"] and "刚才中断过" in work.asked()[2]["prompt"]
+    assert "上一稿.json" in subprocess.run(["git", "-c", "core.quotepath=false", "show", "--name-only", "--format="], cwd=work.root, capture_output=True, encoding="utf-8").stdout
+    (folder / "研报.md").write_text("写了一半", "utf-8")
+    work()
+    assert kept == ["旧"]  # 没定稿的不算上一稿
+
+
 def test_failed_check_goes_back_once(work):
     work(bad=1)
     assert "缺图" in work.asked()[2]["prompt"] and work.asked()[2]["session"] == "gemini-True"

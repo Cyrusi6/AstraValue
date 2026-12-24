@@ -2,6 +2,7 @@
 import io
 import json
 import zipfile
+from datetime import date, datetime, timedelta
 
 import fitz
 import httpx
@@ -107,6 +108,24 @@ def test_expired_key_is_said_plainly(tmp_path):
     (tmp_path / ".env").write_text("MINERU_API=k1", "utf-8")
     with pytest.raises(FetchError, match="过期"):
         mineru.convert(fake(tmp_path, lambda r: httpx.Response(401)), ["https://x.test/1.PDF"])
+
+
+def test_new_notices_after_a_day_without_routine_ones(tmp_path):
+    today = date.today()
+    at = lambda back: datetime.combine(today - timedelta(back), datetime.min.time()).timestamp() * 1000 + 12 * 3600_000
+    titles = [("提价<em>公告</em>", 1), ("2026年年度报告", 1), ("2026年年度报告摘要", 1), ("关于回购股份的进展公告", 1), ("写稿那天的公告", 3)]
+    rows = [{"announcementTitle": t, "announcementTime": at(back) - i, "adjunctUrl": f"f/12{i}.PDF", "adjunctSize": 1} for i, (t, back) in enumerate(titles)]
+    asked = []
+
+    def handler(request):
+        if "topSearch" in str(request.url):
+            return httpx.Response(200, json=[{"code": JIA.code, "orgId": "o1"}])
+        asked.append(request.content)
+        return httpx.Response(200, json={"announcements": rows, "hasMore": False})
+
+    found = notices.fetch_new(fake(tmp_path, handler), JIA, (today - timedelta(3)).isoformat())
+    assert [(x["key"], x["title"]) for x in found] == [("公告120", "提价公告"), ("公告121", "2026年年度报告")] and found[0]["url"].endswith("f/120.PDF")
+    assert notices.fetch_new(fake(tmp_path, handler), JIA, today.isoformat()) == [] and len(asked) == 1
 
 
 PAGE = """<script id="lrb_qy" type="text/template"><tr><td><span>其中:利息收入</span></td><td>{{value.FE_INTEREST_INCOME)}}</td></tr></script>

@@ -43,8 +43,8 @@ def root(tmp_path):
     return tmp_path
 
 
-def client(root, live, payouts=lambda http, items: {code: [] for code, _ in items}):
-    return TestClient(create_app(root, live, payouts=payouts), base_url="http://127.0.0.1", headers={"X-AstraReport": "1"})
+def client(root, live, payouts=lambda http, items: {code: [] for code, _ in items}, **more):
+    return TestClient(create_app(root, live, payouts=payouts, **more), base_url="http://127.0.0.1", headers={"X-AstraReport": "1"})
 
 
 def look(price, payouts=(), day="2026-06-30", wrote=80, **checks):
@@ -106,6 +106,51 @@ def test_watch_splits_by_day_until_settled(root):
     assert len(on(2026, 5, 3)["todo"]) == 1 and on(2026, 5, 3)["checks"] == {}
 
 
+def test_report_date_follows_the_appointed_day():
+    item = {"checks": {}, "watch": [{"date": "2026-04-30", "what": "年报", "period": "2025-12-31"}, {"date": "2026-04-15", "what": "公告"}]}
+    plain, booked = shelf.due(item, date(2026, 4, 10)), shelf.due(item, date(2026, 4, 10), {"2025-12-31": "2026-04-12"})
+    assert [(w["on"], w["appointed"]) for w in plain["watch"]] == [("2026-04-15", False), ("2026-04-30", False)]
+    assert (booked["next"]["what"], booked["next"]["on"], booked["next"]["appointed"]) == ("年报", "2026-04-12", True)
+    assert [x["key"] for x in shelf.due(item, date(2026, 4, 12), {"2025-12-31": "2026-04-12"})["todo"]] == ["2026-04-30"]  # 名字还是研报里写的那天
+
+
+NEWS = [{"key": "公告2", "date": "2026-01-06", "title": "提价", "url": "https://x.test/2.PDF"}, {"key": "公告1", "date": "2026-01-05", "title": "担保", "url": "https://x.test/1.PDF"}]
+
+
+def test_news_can_be_seen_or_checked(root):
+    asked, jobs = [], []
+
+    class Fake:
+        check = lambda self, *a: jobs.append(a)
+        state = lambda self: {}
+
+    def notices(http, company, since):
+        asked.append((company.code, since))
+        return NEWS
+    web = client(root, lambda *a: {}, notices=notices, schedule=lambda http, codes, since: {"600001": {}}, jobs=Fake())
+    first = web.get("/api/news").json()["600001"]
+    assert [(n["title"], n["done"]) for n in first["news"]] == [("提价", False), ("担保", False)] and first["next"] is None and len(first["todo"]) == 2
+    assert web.post("/api/reports/600001/seen", json={"keys": ["公告1", "公告2"]}).status_code == 200
+    assert all(n["done"] for n in web.get("/api/news").json()["600001"]["news"]) and asked == [("600001", "2026-01-02")]  # 半小时内只查一次
+    assert web.post("/api/reports/600001/seen", json={"keys": ["公告9"]}).status_code == 404
+    assert web.post("/api/reports/600001/check", json={"key": "公告2", "writer": "gemini"}).status_code == 200
+    assert jobs[0][1] == "公告2" and "《提价》" in jobs[0][2] and "https://x.test/2.PDF" in jobs[0][2]
+    assert web.post("/api/reports/600001/check", json={"key": "公告9", "writer": "gemini"}).status_code == 404
+
+
+def test_news_failure_is_said_and_tried_again(root):
+    tried = []
+
+    def broken(*a):
+        tried.append(1)
+        raise FetchError("断网")
+    web = client(root, None, notices=broken, schedule=broken)
+    for _ in range(2):
+        found = web.get("/api/news").json()["600001"]
+        assert found["news"] is None and found["watch"][0]["on"] == "2026-04-30"
+    assert len(tried) == 4
+
+
 def test_draft_until_committed_and_history_keeps_rating_changes(root):
     folder = root / "output" / "600001-甲"
     assert shelf.reports(root)[0]["draft"] is False
@@ -133,10 +178,10 @@ def test_payout_failure_still_shows_prices(root):
 
 def test_seen(root):
     web = client(root, None)
-    assert web.post("/api/reports/600001/seen", json={"key": "2026-04-30"}).json()["checks"]["2026-04-30"]["by"] == "你"
-    assert web.post("/api/reports/600001/seen", json={"key": "2020-01-01"}).status_code == 404
+    assert web.post("/api/reports/600001/seen", json={"keys": ["2026-04-30"]}).json()["checks"]["2026-04-30"]["by"] == "你"
+    assert web.post("/api/reports/600001/seen", json={"keys": ["2020-01-01"]}).status_code == 404
     outsider = TestClient(create_app(root, None), base_url="http://127.0.0.1")
-    assert outsider.post("/api/reports/600001/seen", json={"key": "2026-04-30"}).status_code == 422
+    assert outsider.post("/api/reports/600001/seen", json={"keys": ["2026-04-30"]}).status_code == 422
 
 
 def test_only_known_reports_and_local_host(root):

@@ -11,7 +11,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import levers, steady
+from . import levers, previous, steady
 from .calc import Number, ReportError, load
 from .check import check
 from .layout import build, fill
@@ -24,10 +24,13 @@ def make(folder: Path, data_root: Path = Path("data"), pdf: bool = True) -> tupl
     spec, numbers, pack = load(source, data_dir)
     second = steady.read_second(folder / steady.SECOND, data_dir) if (folder / steady.SECOND).exists() else None
     text = (folder / "研报.md").read_text("utf-8")
+    last = previous.read(folder)
     solid = steady.section(spec, numbers, pack, second)
     top = levers.rank(spec, numbers, pack)
-    html = build(spec, text, numbers, pack, folder / "图", solid + levers.section(top, spec, numbers))
+    changes = previous.section(last, spec, numbers, pack) if last else ""
+    html = build(spec, text, numbers, pack, folder / "图", changes + solid + levers.section(top, spec, numbers))
     problems, notes = check(spec, text, numbers, html)
+    problems += previous.problems(last, spec, numbers) if last else []
     if said := steady.clash(spec, numbers, pack):
         problems.append(said)
     page = folder / f"{pack['company']['name'].replace('*', '')}研报.html"
@@ -49,8 +52,9 @@ def brief(spec: dict, numbers: dict[str, Number], pack: dict, second: tuple | No
     """首页一张卡片要用的内容。买卖价位取研报里显示的数，免得网页和研报差几角钱。"""
     c, quote = spec["conclusion"], pack["quote"]
     shown = lambda key: float(numbers[c[key]].text().removesuffix("元").replace(",", ""))
-    watch = sorted(({"date": w["date"].isoformat(), "what": fill(w["what"], numbers)} for w in c["watch"]), key=lambda w: w["date"])
-    return {"code": pack["company"]["code"], "name": pack["company"]["name"], "date": quote["date"], "price": quote["price"],
+    watch = sorted(({"date": w["date"].isoformat(), "what": fill(w["what"], numbers)} | ({"period": w["period"].isoformat()} if "period" in w else {})
+                    for w in c["watch"]), key=lambda w: w["date"])
+    return {"code": pack["company"]["code"], "name": pack["company"]["name"], "date": quote["date"], "fetched": pack["fetched_on"], "price": quote["price"],
             "rating": c["rating"], "headline": fill(c["headline"], numbers), "buy": shown("buy"), "sell": shown("sell"),
             **{key: numbers[c[key]].text() for key in ("value_low", "value_high", "return", "long_return", "hurdle")}, "watch": watch,
             "second": second and {"rating": second[0]["rating"], "worth": steady.worth(*second), "hurdle": second[1][second[0]["hurdle"]].text()}}

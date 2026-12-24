@@ -27,6 +27,7 @@ th{background:#eaf0f3}td.n{text-align:right;white-space:nowrap}tr,article table{
 .appendix{break-before:page}.appendix table{font-size:12px}.appendix td,.appendix th{padding:4px 6px}.appendix .box td:nth-child(2){white-space:nowrap}
 .steady{margin:22px 0}.steady td:first-child{white-space:nowrap}
 .levers td:first-child{white-space:normal;width:38%}.levers :is(th,td):nth-child(n+2):nth-child(-n+4){white-space:nowrap}
+.steady h3{margin:16px 0 4px}.before td:is(:nth-child(1),:last-child){white-space:normal}.before td:nth-child(1){width:36%}.before td:is(:nth-child(2),:nth-child(3)){white-space:nowrap}
 table:has(td.n:nth-child(2)) th+th{text-align:right}p:has(+table){break-after:avoid}
 @media print{.today td b{font-size:11.5pt}figure img{width:86%;display:block;margin:auto}body{font-size:10.5pt;line-height:1.7}main{padding:0;max-width:none}.top,.appendix th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}"""
 SLOT = re.compile(r"\{\{\s*(\w+)\s*(?:\|\s*([^}]+?)\s*)?\}\}")
@@ -126,7 +127,7 @@ def appendix(numbers: dict[str, Number], pack: dict) -> str:
 
 
 def build(spec: dict, text: str, numbers: dict[str, Number], pack: dict, image_dir: Path, steady: str = "") -> str:
-    """steady 是排在结论后面的“这个判断有多牢”，由 steady.py 排好。"""
+    """steady 是排在结论后面的几块：和上一稿比、这个判断有多牢、主要靠哪几条假设，由各自的模块排好。"""
     company = pack["company"]
     title = f"{company['name']}（{company['code']}）投资研究报告"
     images = draw_charts(spec, numbers, pack, image_dir)

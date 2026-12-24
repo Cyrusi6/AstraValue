@@ -47,6 +47,23 @@ def test_bank_is_rejected(tmp_path):
         check_supported(http, Company("600036", "招商银行"))
 
 
+def test_developer_is_rejected_but_property_service_is_not(tmp_path):
+    def site(industry, status=200):
+        return lambda r: httpx.Response(200, text='value="4"') if "emweb" in r.url.host else httpx.Response(status, json={"result": {"data": [{"EM2016": industry}]}})
+    with pytest.raises(CompanyError, match="地产开发"):
+        check_supported(fake(tmp_path, site("房地产-房地产开发-房地产开发")), Company("600002", "乙"))
+    check_supported(fake(tmp_path, site("房地产-房地产服务-房地产服务")), Company("600002", "乙"))
+    check_supported(fake(tmp_path, site("房地产-房地产开发-房地产开发", 500)), Company("600002", "乙"))  # 查不到行业就放行
+
+
+def test_schedule_prefers_the_actual_day(tmp_path):
+    row = lambda code, period, booked, actual=None: {"SECURITY_CODE": code, "REPORT_DATE": period + " 00:00:00", "APPOINT_PUBLISH_DATE": booked and booked + " 00:00:00", "ACTUAL_PUBLISH_DATE": actual}
+    rows = [row("600001", "2026-09-30", "2026-10-30", "2026-10-31 00:00:00"), row("600001", "2026-12-31", "2027-04-26"), row("600002", "2026-12-31", None)]
+    http = fake(tmp_path, lambda r: httpx.Response(200, json={"code": 0, "result": {"data": rows, "count": 3}}))
+    assert market.fetch_schedule(http, ["600001", "600002"], "2026-09-30") == {"600001": {"2026-09-30": "2026-10-31", "2026-12-31": "2027-04-26"}, "600002": {}}
+    assert market.fetch_schedule(http, [], "2026-09-30") == {}
+
+
 def sina_reply(request):
     if "eastmoney" in request.url.host:
         return httpx.Response(500)

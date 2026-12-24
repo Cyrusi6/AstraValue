@@ -83,6 +83,21 @@ def fetch_payouts(http: Http, items: list[tuple[str, str]]) -> dict[str, list[di
     return found
 
 
+def fetch_schedule(http: Http, codes: list[str], since: str) -> dict[str, dict[str, str]]:
+    """每家财报哪天披露：{代码: {报告期: 日期}}，已经披露的是实际日期，没披露的是公司最近一次预约的。since 是最早要哪个报告期。"""
+    if not codes:
+        return {}
+    listed = ",".join(f'"{code}"' for code in codes)
+    rows, _ = query(http, "财报披露日", WEB, {
+        "reportName": "RPT_PUBLIC_BS_APPOIN", "columns": "ALL", "filter": f"(SECURITY_CODE in ({listed}))(REPORT_DATE>='{since}')",
+        "sortColumns": "REPORT_DATE", "sortTypes": "1", "pageNumber": 1, "pageSize": 500, "source": "WEB", "client": "WEB"})
+    found: dict[str, dict[str, str]] = {code: {} for code in codes}
+    for r in rows:
+        if day := r.get("ACTUAL_PUBLISH_DATE") or r.get("APPOINT_PUBLISH_DATE"):
+            found[r["SECURITY_CODE"]][r["REPORT_DATE"][:10]] = day[:10]
+    return found
+
+
 def fetch_bond(http: Http, day: str) -> dict:
     """十年期国债到期收益率，取 day 当天或之前最近的一个。“至少该赚多少”从它加起，不能靠模型的印象。"""
     rows, _ = query(http, "国债收益率", WEB, {

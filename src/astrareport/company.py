@@ -4,10 +4,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .http import Http
+from .http import FetchError, Http
 
 SEARCH = "https://searchapi.eastmoney.com/api/suggest/get"
 REPORT_PAGE = "https://emweb.securities.eastmoney.com/PC_HSF10/NewFinanceAnalysis/Index"
+PROFILE = "https://datacenter.eastmoney.com/securities/api/data/v1/get"
 NOT_SUPPORTED = {"1": "证券公司", "2": "保险公司", "3": "银行"}
 
 
@@ -46,10 +47,23 @@ def find_company(http: Http, text: str) -> Company:
 
 
 def check_supported(http: Http, company: Company) -> str:
-    """银行、保险、券商的报表格式不同，首版不做，提前停下。返回报表页面，里面有科目的中文名。"""
+    """银行、保险、券商、地产开发要另一套分析办法，首版不做，提前停下。返回报表页面，里面有科目的中文名。"""
     page = http.request("GET", REPORT_PAGE, params={"type": "web", "code": company.exchange + company.code}).text
     match = re.search(r'id="hidctype"[^>]*value="(\d)"', page)
     kind = match.group(1) if match else None
     if kind in NOT_SUPPORTED:
         raise CompanyError(f"{company.name}是{NOT_SUPPORTED[kind]}，首版还不支持")
+    if is_developer(http, company):
+        raise CompanyError(f"{company.name}是地产开发公司，首版还不支持")
     return page
+
+
+def is_developer(http: Http, company: Company) -> bool:
+    """报表格式和一般公司一样，只能看行业分类。查不到行业就放行。"""
+    try:
+        data = http.json("行业", PROFILE, params={"reportName": "RPT_F10_ORG_BASICINFO", "columns": "SECUCODE,EM2016", "pageNumber": 1, "pageSize": 1,
+                                                "filter": f'(SECUCODE="{company.secucode}")', "source": "HSF10", "client": "PC"})
+    except FetchError:
+        return False
+    rows = (data.get("result") or {}).get("data") or [{}]
+    return (rows[0].get("EM2016") or "").startswith("房地产-房地产开发")

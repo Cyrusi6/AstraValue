@@ -1,4 +1,4 @@
-"""翻研报文件夹：有哪些研报、现价离买卖价位多远、有什么该处理了、历次评级怎么变。
+"""翻研报文件夹：有哪些研报、现价离买卖价位多远、有什么该处理了、写稿后出了什么新公告、历次评级怎么变。
 
 只写一个文件：每份研报的 核对.json，记到日子或到价的事核对过没有、结果是什么。
 """
@@ -17,15 +17,29 @@ SEEN = "知道了"  # 用户自己看过，不用模型核对
 
 
 def reports(root: Path, today: date | None = None) -> list[dict]:
-    """每份通过检查的研报一条。todo 是到了日子、还没处理的事，next 是下一件，checks 是每件事最近一次的核对。"""
-    day, found = (today or date.today()).isoformat(), []
+    """每份通过检查的研报一条，checks 是每件事最近一次的核对。"""
+    found = []
     for path in sorted((root / "output").glob("*/摘要.json")):
         item = json.loads(path.read_text("utf-8"))
-        coming, checks = [w for w in item["watch"] if w["date"] > day], last_checks(path.parent, item["date"])
-        todo = [{"key": w["date"], "text": w["what"]} for w in item["watch"] if w["date"] <= day and not settled(checks.get(w["date"]))]
-        found.append(item | {"folder": path.parent.name, "draft": is_draft(root, path.parent), "checks": checks,
-                             "todo": todo, "next": coming[0] if coming else None})
+        item |= {"folder": path.parent.name, "draft": is_draft(root, path.parent), "checks": last_checks(path.parent, item["date"])}
+        found.append(item | due(item, today or date.today()))
     return found
+
+
+def due(item: dict, today: date, dates: dict[str, str] | None = None) -> dict:
+    """要看的每件事哪天到。dates 是 {报告期: 披露日}：等财报的，公司约了哪天就算哪天；没约的按研报写的。
+
+    todo 是到了日子、还没处理的事，next 是下一件。每件事始终用研报里写的日期 date 当名字，on 才是真正要看的那天。
+    """
+    day, dates = today.isoformat(), dates or {}
+    watch = sorted((w | {"on": dates.get(w.get("period"), w["date"]), "appointed": w.get("period") in dates} for w in item["watch"]), key=lambda w: w["on"])
+    return {"watch": watch, "next": next((w for w in watch if w["on"] > day), None),
+            "todo": [{"key": w["date"], "text": w["what"]} for w in watch if w["on"] <= day and not settled(item["checks"].get(w["date"]))]}
+
+
+def news(item: dict, notices: list[dict]) -> list[dict]:
+    """写稿后的新公告，带上核对结果。done 表示处理过了。"""
+    return [n | {"check": item["checks"].get(n["key"]), "done": settled(item["checks"].get(n["key"]))} for n in notices]
 
 
 def position(item: dict, live: dict, payouts: list[dict] | None) -> dict:
@@ -49,7 +63,7 @@ def position(item: dict, live: dict, payouts: list[dict] | None) -> dict:
 
 
 def settled(check: dict | None) -> bool:
-    """到日子的事算不算处理完：核对过、不用改，或者用户说知道了。要改主意的，等重写了研报才算完。"""
+    """到日子的事、新出的公告算不算处理完：核对过、不用改，或者用户说知道了。要改主意的，等重写了研报才算完。"""
     return bool(check) and check["result"] in (RESULTS[0], SEEN)
 
 
@@ -61,7 +75,7 @@ def last_checks(folder: Path, report_date: str) -> dict[str, dict]:
 
 
 def record(folder: Path, report_date: str, key: str, **entry) -> None:
-    """记一次核对。key 是要看的日期，或者 buy、sell；entry 里有 day、by、result，模型核对的还有 action、rewrite、text。"""
+    """记一次核对。key 是要看的日期、buy、sell，或者一条公告的编号；entry 里有 day、by、result，模型核对的还有 action、rewrite、text。"""
     path = folder / "核对.json"
     entries = json.loads(path.read_text("utf-8")) if path.exists() else []
     path.write_text(json.dumps([*entries, {"report": report_date, "key": key} | entry], ensure_ascii=False, indent=1), "utf-8")

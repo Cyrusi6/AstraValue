@@ -54,6 +54,8 @@ DATASETS = {
         "VIOLATE_BEHAVIOUR": "事由"}, limit=20, empty_means=CHECK_REPORT),
     "salaries": Dataset("管理层薪酬", F10, "RPT_F10_ORGINFO_SALARY", "", {
         "END_DATE": "年度", "PERSON_NAME": "姓名", "POSITION": "职务", "SALARY": "薪酬（元）"}, limit=50),
+    "schedule": Dataset("财报披露日", WEB, "RPT_PUBLIC_BS_APPOIN", "REPORT_DATE", {
+        "REPORT_DATE": "报告期", "REPORT_TYPE_NAME": "财报", "APPOINT_PUBLISH_DATE": "预约披露日", "ACTUAL_PUBLISH_DATE": "实际披露日"}, "SECURITY_CODE", 6),
 }
 DAY_FIELDS = ("日", "报告期", "年度", "数据日期")
 

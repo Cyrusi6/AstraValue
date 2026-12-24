@@ -30,14 +30,27 @@ async function show() {
   pdf.href = `/files/${code}.pdf`;
   pdf.target = "_blank";
 
-  const watch = add(section("接下来要看"), "ul");
-  for (const item of report.watch) {
-    const due = report.todo.some((x) => x.key === item.date);
-    const row = add(watch, "li", due ? "due" : "");
-    add(row, "div", "soft", due ? "已到日子，回首页核对" : deadline(item.date) + "前");
-    add(row, "div", "", item.what);
-    drawCheck(row, report.checks[item.date]);
-  }
+  const watch = add(section("接下来要看"), "ul"), drawWatch = (now) => {
+    watch.replaceChildren();
+    for (const item of now.watch) {
+      const due = now.todo.some((x) => x.key === item.date);
+      const row = add(watch, "li", due ? "due" : "");
+      add(row, "div", "soft", due ? "已到日子，回首页核对" : when(item));
+      add(row, "div", "", item.what);
+      drawCheck(row, report.checks[item.date]);
+    }
+  };
+  drawWatch(report);
+  const after = add(side, "div");
+  get("/api/news").then((found) => { // 要查几秒，查到再补上
+    const now = found[code];
+    drawWatch(now);
+    if (now.news && !now.news.length) return;
+    add(after, "h2", "", "写稿后的新公告");
+    if (!now.news) return add(after, "p", "soft", "没查到，刷新页面再试一次。");
+    const list = add(after, "ul");
+    for (const notice of now.news) drawNotice(list, notice);
+  }).catch(() => {});
 
   if (report.history.length) {
     const past = add(section("历次评级"), "ul");

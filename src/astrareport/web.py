@@ -9,8 +9,10 @@ import argparse
 import socket
 import sys
 import threading
+import time
 import webbrowser
-from datetime import date
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -24,10 +26,12 @@ from . import models, shelf
 from .company import Company, CompanyError, check_supported, find_company
 from .http import FetchError, Http
 from .job import JobError, Jobs
-from .market import fetch_live, fetch_payouts
+from .market import fetch_live, fetch_payouts, fetch_schedule
+from .notices import fetch_new
 
 PAGE = Path(__file__).parent / "page"
 Writer = Literal[tuple(models.WRITERS)]
+FRESH = 1800  # 除息、披露日和新公告查过一次，半小时内不重复查
 
 
 def own_page(x_astrareport: str = Header()) -> None:
@@ -41,8 +45,9 @@ def lookup(root: Path, text: str) -> Company:
     return company
 
 
-def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=lookup, status=models.status, payouts=fetch_payouts) -> FastAPI:
-    jobs = jobs or Jobs(root)
+def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=lookup, status=models.status, payouts=fetch_payouts,
+               notices=fetch_new, schedule=fetch_schedule) -> FastAPI:
+    jobs, kept = jobs or Jobs(root), {}
     app = FastAPI(title="AstraReport", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])  # 不让别的网站借浏览器来读
     app.mount("/page", StaticFiles(directory=PAGE), name="page")
@@ -71,14 +76,21 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
         item = find(code)
         return item | {"history": shelf.history(root, root / "output" / item["folder"])}
 
+    def once(key: tuple, ask):
+        """半小时内查过就用上次的；没查到返回 None，下次再查。"""
+        if key not in kept or time.monotonic() - kept[key][0] > FRESH:
+            try:
+                kept[key] = time.monotonic(), ask()
+            except (FetchError, ValueError, KeyError):
+                return None
+        return kept[key][1]
+
     def look(items: list[dict]) -> dict[str, dict]:
         """现价、除息后的买卖价位，以及离它们多远。"""
         http = Http(root / "data" / "_搜索")
         now = live(http, [Company(x["code"], x["name"]) for x in items])
-        try:
-            paid = payouts(http, [(x["code"], x["date"]) for x in items])
-        except (FetchError, ValueError, KeyError):
-            paid = {}  # 没查到除息，买卖价先不调，网页会说明
+        dated = [(x["code"], x["date"]) for x in items]
+        paid = once(("除息", *dated), lambda: payouts(http, dated)) or {}  # 没查到除息，买卖价先不调，网页会说明
         return {x["code"]: shelf.position(x, now[x["code"]], paid.get(x["code"])) for x in items if x["code"] in now}
 
     @app.get("/api/prices")
@@ -89,6 +101,21 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
         except (FetchError, ValueError, IndexError) as exc:
             raise HTTPException(502, f"现价没取到：{exc}") from exc
 
+    def new_notices(item: dict) -> list[dict] | None:
+        since = item.get("fetched", item["date"])  # 取数那天之前的，写稿时都看得到
+        found = once((item["code"], since), lambda: notices(Http(root / "data" / "_搜索"), Company(item["code"], item["name"]), since))
+        return None if found is None else shelf.news(item, found)
+
+    @app.get("/api/news")
+    def news():
+        """每家写稿后的新公告（没查到是 null），以及按预约披露日重排过的要看的事。"""
+        items, today = shelf.reports(root), date.today()
+        codes = [x["code"] for x in items]
+        dates = once(("披露日", *codes), lambda: schedule(Http(root / "data" / "_搜索"), codes, (today - timedelta(days=370)).isoformat())) or {}
+        with ThreadPoolExecutor(4) as pool:
+            found = list(pool.map(new_notices, items))
+        return {x["code"]: {"news": n} | shelf.due(x, today, dates.get(x["code"])) for x, n in zip(items, found)}
+
     @app.get("/api/models")
     def writers():
         """能选谁来写，各自现在能不能用。要问三家的程序，得等几秒。"""
@@ -96,7 +123,7 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
 
     @app.post("/api/reports/{code}/check", dependencies=[Depends(own_page)])
     def check(code: str, key: str = Body(), writer: Writer = Body()):
-        """让选定的模型核对一件到了日子（key 是日期）或到了价位（key 是 buy、sell）的事。"""
+        """让选定的模型核对一件到了日子（key 是日期）、到了价位（key 是 buy、sell）的事，或者一条新公告（key 是它的编号）。"""
         item = find(code)
         try:
             now = look([item]).get(code)
@@ -105,6 +132,8 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
         what = next((w["what"] for w in item["watch"] if w["date"] == key), None)
         if now and now["hit"] and now["hit"]["key"] == key:
             what = now["hit"]["text"] + "。研报写的" + ("买入" if key == "buy" else "卖出") + "条件现在是否都满足。"
+        if notice := next((n for n in new_notices(item) or [] if n["key"] == key), None) if key.startswith("公告") else None:
+            what = f"公司在 {notice['date']} 发了公告《{notice['title']}》（{notice['url']}）。它让研报写的哪个条件成立了，或者是不是研报没想到的大事。"
         if not what:
             raise HTTPException(404, "没有这件要核对的事，刷新页面看看")
         said = f"现价 {now['price']:g} 元（{now['time']}）。买入价 {now['buy']:g} 元，卖出价 {now['sell']:g} 元" if now else "现价没取到，自己上网查"
@@ -129,12 +158,16 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
         return jobs.state()
 
     @app.post("/api/reports/{code}/seen", dependencies=[Depends(own_page)])
-    def seen(code: str, key: str = Body(embed=True)):
-        """用户说知道了，不用模型核对。"""
+    def seen(code: str, keys: list[str] = Body(embed=True)):
+        """用户说知道了，不用模型核对。几条公告可以一起说。"""
         item = find(code)
-        if key not in ("buy", "sell", *(w["date"] for w in item["watch"])):
+        known = {"buy", "sell", *(w["date"] for w in item["watch"])}
+        if any(key.startswith("公告") for key in keys):
+            known |= {n["key"] for n in new_notices(item) or []}
+        if not set(keys) <= known:
             raise HTTPException(404, "没有这件要看的事")
-        shelf.record(root / "output" / item["folder"], item["date"], key, day=date.today().isoformat(), by="你", result=shelf.SEEN)
+        for key in keys:
+            shelf.record(root / "output" / item["folder"], item["date"], key, day=date.today().isoformat(), by="你", result=shelf.SEEN)
         return find(code)
 
     @app.get("/api/job")
@@ -152,7 +185,7 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
             target = lookup(root, company)
             old = next((x for x in shelf.reports(root) if x["code"] == target.code), None)
             if old and not rewrite:
-                return {"confirm": f"{target.name}已经有一份 {old['date']} 的研报，重写会盖掉它。旧稿的正文和假设在 Git 里还能找到。"}
+                return {"confirm": f"{target.name}已经有一份 {old['date']} 的研报，重写会盖掉它，新的一份会写清和它比变了什么。旧稿的正文和假设在 Git 里还能找到。"}
             jobs.start(target, writer)
         except (CompanyError, FetchError, JobError) as exc:
             raise HTTPException(409, str(exc)) from exc

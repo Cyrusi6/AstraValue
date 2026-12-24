@@ -45,21 +45,22 @@ function card(report, now) {
     add(one, "b", "", value);
   }
   for (const item of things(report, now)) drawThing(box, report, item);
+  drawNews(box, report);
   const foot = add(box, "div", "foot"), notes = add(foot, "div", "soft"), other = report.second;
   if (other) add(notes, "p", other.rating === report.rating ? "" : "differ", `独立判断${other.rating === report.rating ? "也是" : "不同，是"}${other.rating}：今天大概值 ${other.worth}，至少该赚 ${other.hurdle}`);
-  if (report.next) add(notes, "p", "", `下一次要看：${deadline(report.next.date)}前，${report.next.what}`);
+  if (report.next) add(notes, "p", "", `下一次要看：${when(report.next)}，${report.next.what}`);
   add(notes, "p", "", `上面三个数按 ${deadline(report.date)}的 ${yuan(report.price)}算`);
   const row = add(foot, "div", "row");
   add(row, "button", "button", "重审").onclick = () => review(report.code, false);
   add(row, "a", "button", "看研报").href = "/read/" + report.code;
 }
 
-// 到价的排最前，然后是有事到了日子的，其余按离买卖价位的远近排。
+// 到价的排最前，然后是有事到了日子的、出了新公告的，其余按离买卖价位的远近排。
 function order(prices) {
   const near = (now) => Math.min(Math.abs(now.to_buy), Math.abs(now.to_sell));
   return (a, b) => {
     const x = prices[a.code], y = prices[b.code];
-    const rank = (r, now) => (now && now.state !== "between" ? 0 : r.todo.length ? 1 : 2);
+    const rank = (r, now) => (now && now.state !== "between" ? 0 : r.todo.length ? 1 : fresh(r).length ? 2 : 3);
     return rank(a, x) - rank(b, y) || (x ? near(x) : 9) - (y ? near(y) : 9);
   };
 }
@@ -73,17 +74,20 @@ function show(reports, prices) {
 
 async function refresh() {
   try {
-    const reports = await get("/api/reports");
-    if (!list.children.length) show(reports, {});
+    const reports = await get("/api/reports"), first = !list.children.length;
+    if (first) show(reports, {});
+    const news = get("/api/news").catch(() => ({})); // 第一次要查几秒，先把现价显示出来，不等它
+    let prices = {};
     try {
-      const prices = await get("/api/prices");
-      show(reports, prices);
+      prices = await get("/api/prices");
       const times = Object.values(prices).map((x) => x.time).sort();
       time.textContent = times.length ? "现价时间 " + times.at(-1) : "";
     } catch (error) {
-      show(reports, {});
       time.textContent = "现价没取到，先按写稿那天的股价显示。刷新页面再试一次。";
     }
+    if (first) show(reports, prices);
+    const found = await news;
+    show(reports.map((x) => ({ ...x, ...(found[x.code] || { news: null }) })), prices);
   } catch (error) {
     time.textContent = "读不到研报，看看启动网页的窗口是不是关了。" + (list.children.length ? "下面是上次查到的内容。" : "");
   }

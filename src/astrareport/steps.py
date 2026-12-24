@@ -16,7 +16,7 @@ from pathlib import Path
 
 import fitz
 
-from . import feed, models, shelf, steady
+from . import feed, models, previous, shelf, steady
 from .calc import load
 from .models import ModelError, Place
 from .pack import build_pack
@@ -32,6 +32,8 @@ WRITE_RULES = """能改的只有 output/{folder}/ 里的文件。不写临时脚
 python -m astrareport.report "{root}/output/{folder}" --data "{root}/data" --no-pdf"""
 WRITE = """按 prompts/流程.md 的“写稿”这一步，写{name}（{code}）的研报，直到上面那条命令没有“要改”。资料已经取好，在 data/{folder}/；pack.json 里 checks 没通过的要查清原因，gaps 里影响判断的上网补。"""
 OLD_DRAFT = "文件夹里的旧稿是以前写的，按新资料重写，不要照抄。"
+SETTLE = """这家公司以前写过，上一稿的正文和假设还在 output/{folder}/，当时的结论和每条假设记在里面的 上一稿.json。
+先按 prompts/写研报.md 的“重写时先对账”这一节做，再按新资料重写，不要照抄。"""
 AGAIN = "这一步刚才中断过。先看 output/{folder} 里已经做到哪，从那里接着做。"
 JUDGE = """按 prompts/独立判断.md 对{name}（{code}）单独做一次判断，资料在 data/{folder}/。只读，不改任何文件，不看 output/。"""
 REDO = """程序算你那段 toml 时出错了：{problem}
@@ -83,10 +85,13 @@ class Work:
             again = AGAIN if step == steps[begin] and self.info["again"] else ""
             if step == "取数":
                 build_pack(self.info["code"], self.root / "data")
+                if not shelf.is_draft(self.root, self.folder):  # 没定稿的不算上一稿，用以前记下的
+                    previous.keep(self.folder)
             elif step == "独立判断":
                 self.judge(models.reviewer(writer, models.status()))
             elif step == "写稿":
-                self.ask(writer, True, WRITE, again or (OLD_DRAFT if old else ""), hide=self.second.parent)  # 定稿前不让它看到独立判断
+                settle = SETTLE if (self.folder / previous.FILE).exists() else OLD_DRAFT if old and not again else ""
+                self.ask(writer, True, WRITE, settle, again, hide=self.second.parent)  # 定稿前不让它看到独立判断
                 self.pass_check(writer, hide=self.second.parent)
             elif step == "审稿":
                 if review:
@@ -139,7 +144,7 @@ class Work:
         return "\n".join(f"- {name}：{ours}；{theirs}" for name, ours, theirs in rows) + f"\n- 独立判断的理由：{second[0]['why']}"
 
     def check(self) -> str:
-        """核对一件到了日子或到了价位的事：取新资料，请选定的模型对照研报写好的条件，把结果记进这份研报的 核对.json。"""
+        """核对一件到了日子、到了价位的事或者一条新公告：取新资料，请选定的模型对照研报写好的条件，把结果记进这份研报的 核对.json。"""
         note(self.desk, kind="step", step="取数")
         build_pack(self.info["code"], self.root / "data" / "_核对")  # 单独放：写稿时的资料一动，旧研报的数字就对不上了
         note(self.desk, kind="step", step="核对")
@@ -197,8 +202,8 @@ class Work:
         return f"{summary['rating']}（{summary['date']} 股价）"
 
     def commit(self, rating: str) -> None:
-        """只提交正文、假设和独立判断，不推送。"""
-        files = [str(self.folder / name) for name in shelf.SOURCES]
+        """只提交正文、假设、独立判断和上一稿的要点，不推送。"""
+        files = [str(self.folder / name) for name in (*shelf.SOURCES, previous.FILE) if (self.folder / name).exists()]
         self.git("add", "--", *files)
         if self.git("status", "--porcelain", "--", *files).strip():
             what, did = ("研报重审", "改稿") if self.info["kind"] == "review" else ("研报", "写稿")
