@@ -36,12 +36,19 @@ h1, h2, p { margin: 0; }
 .ask input:focus-visible { outline: 2px solid var(--main); outline-offset: 1px; }
 .ask fieldset { flex: 0 0 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .ask legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--soft); }
-.ask label { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; align-content: start; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 7px 12px; cursor: pointer; }
-.ask label span { grid-column: 2; line-height: 1.5; }
-.ask label:has(:checked) { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); }
-.ask label.off { background: #eceff1; cursor: default; }
+.ask label { position: relative; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; align-content: center; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; cursor: pointer; }
+.ask label .logo { width: 28px; height: 28px; grid-row: 1 / 3; align-self: center; }
+.ask label b { font-size: 16px; line-height: 1.4; }
+.ask label span { line-height: 1.5; white-space: pre-line; }
+.ask label:hover { border-color: #9db4be; }
+.ask label:has(:checked) { background: #f1f7f9; border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); }
+.ask label:has(:focus-visible) { outline: 2px solid var(--main); outline-offset: 2px; }
+.ask label.off { background: #eceff1; border-color: var(--line); cursor: default; }
 .ask label.off b { color: var(--soft); }
-.ask label input { accent-color: var(--main); margin: 0; }
+.ask label.off .logo { opacity: .5; }
+.ask label input { position: absolute; opacity: 0; } /* 圆点不显示，选中看边框；键盘照样能选 */
+.doing { display: flex; align-items: center; gap: 8px; }
+.doing .logo { width: 16px; height: 16px; flex: none; }
 .ask fieldset p { grid-column: 1 / -1; }
 #reply .warn { margin-bottom: 14px; display: flex; gap: 12px; align-items: center; }
 .job .head .soft { margin-left: auto; }

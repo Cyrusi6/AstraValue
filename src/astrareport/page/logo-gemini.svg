@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="red" x1="12" y1="0" x2="12" y2="11" gradientUnits="userSpaceOnUse"><stop stop-color="#f94543"/><stop offset="1" stop-color="#f94543" stop-opacity="0"/></linearGradient>
+    <linearGradient id="yellow" x1="0" y1="12" x2="11" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="#fabc12"/><stop offset="1" stop-color="#fabc12" stop-opacity="0"/></linearGradient>
+    <linearGradient id="green" x1="12" y1="24" x2="12" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#08b962"/><stop offset="1" stop-color="#08b962" stop-opacity="0"/></linearGradient>
+    <path id="star" d="M12 0a14.3 14.3 0 0 0 12 12 14.3 14.3 0 0 0-12 12A14.3 14.3 0 0 0 0 12 14.3 14.3 0 0 0 12 0Z"/>
+  </defs>
+  <use href="#star" fill="#3186ff"/><use href="#star" fill="url(#green)"/><use href="#star" fill="url(#yellow)"/><use href="#star" fill="url(#red)"/>
+</svg>

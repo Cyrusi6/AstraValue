@@ -111,6 +111,19 @@ def test_status_survives_a_missing_program(monkeypatch):
     assert [(x["id"], x["ready"]) for x in models.status()] == [("claude", False), ("gpt", None), ("gemini", True), ("agy-claude", False)]
 
 
+def test_status_checks_again_after_one_failure(monkeypatch):
+    replies = [ValueError("看不懂"), [(True, "本周还剩 20%"), (True, "本周还剩 9%")]]
+    def flaky():
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+    monkeypatch.setattr(models, "check_claude", lambda: [(True, "已登录")])
+    monkeypatch.setattr(models, "check_gpt", lambda: [(True, "本周还剩 5%")])
+    monkeypatch.setattr(models, "check_agy", flaky)
+    assert [x["ready"] for x in models.status()] == [True] * 4
+
+
 def test_environment_drops_keys(monkeypatch):
     for name in ("ANTHROPIC_API_KEY", "CLAUDECODE", "CODEX_API_KEY", "GEMINI_API_KEY", "MY_SECRET", "CLAUDE_CONFIG_DIR", "HTTPS_PROXY"):
         monkeypatch.setenv(name, "x")

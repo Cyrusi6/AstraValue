@@ -7,6 +7,8 @@ const WRITERS = { claude: "Claude", gpt: "GPT", gemini: "Gemini" };
 const writersBox = document.getElementById("writers");
 let shown = "";
 
+// 标志只是装饰，旁边都有名字，所以读屏时跳过。
+const logo = (parent, id) => Object.assign(add(parent, "img", "logo"), { src: `/page/logo-${id}.svg`, alt: "" });
 const picked = () => writersBox.querySelector("input:checked").value;
 
 // 三个选项先显示出来，能不能用要问各家的程序，几秒后补上。
@@ -15,6 +17,7 @@ function drawWriters() {
     const label = add(writersBox, "label"), radio = add(label, "input");
     Object.assign(radio, { type: "radio", name: "writer", value: id, checked: id === (localStorage.writer || "claude") });
     radio.onchange = () => (localStorage.writer = id);
+    logo(label, id);
     add(label, "b", "", name);
     add(label, "span", "soft", "正在查能不能用");
   }
@@ -26,7 +29,7 @@ async function refreshWriters() {
     const radio = writersBox.querySelector(`[value=${id}]`);
     radio.disabled = ready === false;
     radio.parentElement.classList.toggle("off", ready === false);
-    radio.parentElement.querySelector("span").textContent = text;
+    radio.parentElement.querySelector("span").textContent = text.replace("，", "\n"); // 在逗号处分成两行
   };
   try {
     for (const one of await get("/api/models")) show(one.id, one.ready, one.text);
@@ -93,7 +96,12 @@ function drawJob(job) {
     const li = add(steps, "li", job.status === "done" || i < at ? "past" : i === at ? "now" : "", name);
     if (i === at && job.status !== "done") li.setAttribute("aria-current", "step");
   });
-  if (job.status === "running") add(box, "p", "soft", (job.who ? job.who + "：" : "") + (job.note || (job.who ? "刚开始，还没有消息" : job.step === "取数" ? "正在取数据" : "程序正在处理这一步")));
+  if (job.status === "running") {
+    const line = add(box, "p", "soft doing");
+    if (job.who) logo(line, Object.keys(WRITERS).find((id) => job.who.includes(WRITERS[id])));
+    const idle = job.who ? "刚开始，还没有消息" : job.step === "取数" ? "正在取数据" : "程序正在处理这一步";
+    add(line, "span", "", (job.who ? job.who + "：" : "") + (job.note || idle));
+  }
   if (job.message) add(box, "p", "message", job.message);
 
   const addAction = (label, action) => (add(box, "button", "button", label).onclick = () => act(action));

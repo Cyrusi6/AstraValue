@@ -166,12 +166,15 @@ def reason(who: str, seen: dict) -> str:
 def status() -> list[dict]:
     """逐个查现在能不能用。ready：True 能用，False 用不了，None 没查出来，照样可以选。"""
     def one(who, check):
-        try:
-            found = check()
-        except ModelError as exc:
-            found = [(False, str(exc))] * len(who)
-        except (OSError, ValueError, LookupError, TypeError, subprocess.SubprocessError):
-            found = [(None, "没查到能不能用")] * len(who)
+        for _ in range(2):  # 偶尔会查失败，再查一次
+            try:
+                found = check()
+                break
+            except ModelError as exc:
+                found = [(False, str(exc))] * len(who)
+                break
+            except (OSError, ValueError, LookupError, TypeError, subprocess.SubprocessError):
+                found = [(None, "没查到能不能用")] * len(who)
         return [{"id": x, "name": NAMES[x], "ready": ready, "text": text} for x, (ready, text) in zip(who, found)]
     with ThreadPoolExecutor(3) as pool:
         return sum(pool.map(one, [["claude"], ["gpt"], ["gemini", "agy-claude"]], [check_claude, check_gpt, check_agy]), [])
