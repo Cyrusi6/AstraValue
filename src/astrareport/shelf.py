@@ -37,11 +37,12 @@ def position(item: dict, live: dict, payouts: list[dict] | None) -> dict:
     for p in done:
         buy, sell = ((x - p["cash"]) / (1 + p["extra"]) for x in (buy, sell))
     buy, sell = round(buy, 2), round(sell, 2)
-    state = "buy" if price <= buy else "sell" if price >= sell else "between"
-    hit = None
-    if state != "between":  # done：这个股价出来之后已经处理过。第二天价格还在，就再提醒一次
-        hit = {"key": state, "text": f"现价 {price:g} 元，" + (f"跌到了买入价 {buy:g} 元" if state == "buy" else f"涨到了卖出价 {sell:g} 元"),
-               "done": (item["checks"].get(state) or {"day": ""})["day"] >= live["time"][:10]}
+    where = lambda p, low, high: "buy" if p <= low else "sell" if p >= high else "between"
+    state, hit = where(price, buy, sell), None
+    if state != "between":  # done：这个股价出来之后已经处理过。第二天价格还在，就再提醒一次；写稿时就到价的，研报已经说了怎么做，处理过一次就不再提醒
+        old, seen = state == where(item["price"], item["buy"], item["sell"]), item["checks"].get(state)
+        words = (f"跌到了买入价 {buy:g} 元", f"涨到了卖出价 {sell:g} 元") if not old else (f"在买入价 {buy:g} 元以下，写研报时就是", f"在卖出价 {sell:g} 元以上，写研报时就是")
+        hit = {"key": state, "text": f"现价 {price:g} 元，" + words[state == "sell"], "done": bool(seen) and (old or seen["day"] >= live["time"][:10])}
     return live | {"state": state, "buy": buy, "sell": sell, "to_buy": buy / price - 1, "to_sell": sell / price - 1,
                    "payouts": done, "payouts_known": payouts is not None, "hit": hit}
 

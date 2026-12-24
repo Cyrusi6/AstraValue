@@ -47,8 +47,8 @@ def client(root, live, payouts=lambda http, items: {code: [] for code, _ in item
     return TestClient(create_app(root, live, payouts=payouts), base_url="http://127.0.0.1", headers={"X-AstraReport": "1"})
 
 
-def look(price, payouts=(), day="2026-06-30", **checks):
-    return shelf.position({"buy": 70, "sell": 100, "checks": checks}, {"price": price, "time": day + " 10:00"}, None if payouts is None else list(payouts))
+def look(price, payouts=(), day="2026-06-30", wrote=80, **checks):
+    return shelf.position({"price": wrote, "buy": 70, "sell": 100, "checks": checks}, {"price": price, "time": day + " 10:00"}, None if payouts is None else list(payouts))
 
 
 def test_position():
@@ -73,6 +73,13 @@ def test_price_hit_reminds_once_a_day():
     assert hit["key"] == "buy" and "69.5 元，跌到了买入价 70 元" in hit["text"] and not hit["done"]
     assert look(69.5, buy={"day": "2026-06-30"})["hit"]["done"] and look(69.5, buy={"day": "2026-07-01"})["hit"]["done"]  # 周末核对的也算
     assert not look(69.5, buy={"day": "2026-06-29"})["hit"]["done"] and not look(69.5, sell={"day": "2026-06-30"})["hit"]["done"]
+
+
+def test_price_already_hit_when_written_reminds_only_once():
+    first = look(105, wrote=110)["hit"]
+    assert "105 元，在卖出价 100 元以上，写研报时就是" in first["text"] and not first["done"]
+    assert look(105, wrote=110, sell={"day": "2026-01-05"})["hit"]["done"]
+    assert not look(69, wrote=110, sell={"day": "2026-01-05"})["hit"]["done"]  # 后来跌到买入价，是新情况
 
 
 def test_fetch_payouts_after_each_report(tmp_path):

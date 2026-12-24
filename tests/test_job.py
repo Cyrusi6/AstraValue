@@ -104,7 +104,7 @@ def test_program_working_by_itself_shows_no_model(jobs):
 def test_web_check_a_due_item(jobs):
     folder = jobs.root / "output" / "600001-甲"
     folder.mkdir(parents=True)
-    (folder / "摘要.json").write_text(json.dumps({"code": "600001", "name": "甲", "date": "2026-01-02", "buy": 70, "sell": 100,
+    (folder / "摘要.json").write_text(json.dumps({"code": "600001", "name": "甲", "date": "2026-01-02", "price": 80, "buy": 70, "sell": 100,
                                                 "watch": [{"date": "2026-04-30", "what": "看年报"}]}), "utf-8")
     live = lambda http, companies: {"600001": {"price": 66.0, "change": 0, "time": "2026-07-01 10:00"}}
     paid = lambda http, items: {"600001": [{"date": "2026-06-30", "cash": 3.5, "extra": 0}]}
