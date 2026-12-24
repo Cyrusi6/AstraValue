@@ -71,7 +71,7 @@ def test_two_views_side_by_side(run, tmp_path):  # noqa: F811
     assert '<td class="">中性</td><td class="">偏空</td>' in html and "45—56元" in html
     assert report.json.loads((page.parent / "摘要.json").read_text("utf-8"))["second"] == {"rating": "偏空", "worth": "45—56元", "hurdle": "10.0%"}
     (page.parent / SECOND).unlink()
-    assert run()[2][-1] == notes[-1]  # 程序排的这一块不占正文字数
+    assert run()[2] == notes  # 程序排的这一块不占正文字数
 
 
 def test_bad_second_view_is_explained(tmp_path):

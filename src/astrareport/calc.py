@@ -49,29 +49,35 @@ def display(value: float, show: str) -> str:
     return re.sub(r"^[+-](?=[0.,]+$)", "", text) + suffix  # 不出现 -0.0
 
 
-def load(path: Path, data_dir: Path, shift: dict[str, float] | None = None) -> tuple[dict, dict[str, Number], dict]:
-    """返回（假设文件原文，{名: Number}，资料包）。shift 是 {假设名: 加多少}，用来看改了假设结论怎么变。"""
+def load(path: Path, data_dir: Path) -> tuple[dict, dict[str, Number], dict]:
+    """返回（假设文件原文，{名: Number}，资料包）。"""
     spec = tomllib.loads(path.read_text("utf-8"))
     pack = json.loads((data_dir / "pack.json").read_text("utf-8"))
-    numbers: dict[str, Number] = {}
-
-    def add(name: str, item: dict, value: float, kind: str, source: str) -> None:
-        if name in numbers:
-            raise ReportError(f"{name} 重名")
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ReportError(f"{name} 没有算出数字，得到的是 {value!r}")
-        numbers[name] = Number(name, item["label"], value, item["show"], kind, source, item.get("url", ""))
-
+    facts: dict[str, Number] = {}
     for name, item in spec.get("filing", {}).items():
-        add(name, item, _excerpt(name, item, data_dir), "filing", f"{item['file']}第 {item['page']} 页")
+        _add(facts, name, item, _excerpt(name, item, data_dir), "filing", f"{item['file']}第 {item['page']} 页")
     for name, item in spec.get("web", {}).items():
-        add(name, item, item["value"], "web", f"{item['source']}，{item['date']}")
+        _add(facts, name, item, item["value"], "web", f"{item['source']}，{item['date']}")
+    return spec, solve(spec, facts, pack), pack
+
+
+def solve(spec: dict, known: dict[str, Number], pack: dict, shift: dict[str, float] | None = None) -> dict[str, Number]:
+    """在摘录和报道的数上，把假设和算式算一遍。shift 是 {假设名: 加多少}，用来看改了假设结论怎么变，不用重读年报。"""
+    numbers, helpers = {n: x for n, x in known.items() if x.kind in ("filing", "web")}, tools(pack)
     for name, item in spec.get("assume", {}).items():
-        add(name, item, item["value"] + (shift or {}).get(name, 0), "assume", item["why"])
+        _add(numbers, name, item, item["value"] + (shift or {}).get(name, 0), "assume", item["why"])
     for name, item in spec.get("calc", {}).items():
-        value = evaluate(item["expr"], tools(pack) | {n: x.value for n, x in numbers.items()}, name)
-        add(name, item, value, "calc", item["expr"])
-    return spec, numbers, pack
+        value = evaluate(item["expr"], helpers | {n: x.value for n, x in numbers.items()}, name)
+        _add(numbers, name, item, value, "calc", item["expr"])
+    return numbers
+
+
+def _add(numbers: dict[str, Number], name: str, item: dict, value: float, kind: str, source: str) -> None:
+    if name in numbers:
+        raise ReportError(f"{name} 重名")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ReportError(f"{name} 没有算出数字，得到的是 {value!r}")
+    numbers[name] = Number(name, item["label"], value, item["show"], kind, source, item.get("url", ""))
 
 
 def _excerpt(name: str, item: dict, data_dir: Path) -> float:

@@ -8,7 +8,7 @@ import re
 from html import escape
 from pathlib import Path
 
-from .calc import Number, ReportError, load
+from .calc import Number, ReportError, load, solve
 from .check import INTERNAL, RATINGS
 from .layout import fill, price_gap
 from .view import table
@@ -57,15 +57,16 @@ def compare(c: dict, numbers: dict[str, Number], second: tuple[dict, dict[str, N
             ["长期拿着每年大概赚多少", *text("long_return")]]
 
 
-def shifted(path: Path, data_dir: Path, c: dict, numbers: dict[str, Number]) -> list[tuple[float, dict[str, Number] | None]]:
+def shifted(spec: dict, numbers: dict[str, Number], pack: dict) -> list[tuple[float, dict[str, Number] | None]]:
     """“至少该赚多少”上下各挪半个点和一个点，全部重算。返回 [(这一档的要求, 算好的数)]，算不出的是 None。"""
+    c = spec["conclusion"]
     moves = c.get("hurdle_moves")
     if not moves or not all(isinstance(x, str) and x in numbers and numbers[x].kind == "assume" for x in moves):
         raise ReportError("结论缺少 hurdle_moves：列出“至少该赚多少”变动时要一起变的假设，填 [assume] 里的名字")
     base, found = numbers[c["hurdle"]].value, []
     for by in SHIFTS:
         try:
-            now = load(path, data_dir, dict.fromkeys(moves, by))[1]
+            now = solve(spec, numbers, pack, dict.fromkeys(moves, by))
         except ReportError:  # 例如要求的回报低过了长期增速，价值没有上限
             now = None
         if now and abs(now[c["hurdle"]].value - base - by) > 1e-9:
@@ -74,15 +75,16 @@ def shifted(path: Path, data_dir: Path, c: dict, numbers: dict[str, Number]) -> 
     return found
 
 
-def clash(path: Path, data_dir: Path, c: dict, numbers: dict[str, Number], price: float) -> str:
+def clash(spec: dict, numbers: dict[str, Number], pack: dict) -> str:
     """合理价值和长期回报是不是同一套算法。要求正好等于长期回报时，现价应当落在合理价值区间里；不在就返回要改的话。
 
     只核对估值跟着要求走的研报。例如只用市盈率估值的，两个数本来就是两种算法，不能这样比。
     """
+    c, price = spec["conclusion"], pack["quote"]["price"]
     if any(c.get(key) not in numbers for key in KEYS):
         return ""
     long, ends = numbers[c["long_return"]], (c["value_low"], c["value_high"])
-    move = lambda by: load(path, data_dir, dict.fromkeys(c["hurdle_moves"], by))[1]
+    move = lambda by: solve(spec, numbers, pack, dict.fromkeys(c["hurdle_moves"], by))
     try:
         probe, now = move(0.005), move(long.value - numbers[c["hurdle"]].value)
     except ReportError:  # 长期回报低过了假设的长期增速，价值没有上限，比不了
@@ -95,12 +97,12 @@ def clash(path: Path, data_dir: Path, c: dict, numbers: dict[str, Number], price
             "多半是两边用了不同的假设或口径，改成同一套")
 
 
-def section(path: Path, data_dir: Path, spec: dict, numbers: dict[str, Number], price: float, second: tuple | None) -> str:
+def section(spec: dict, numbers: dict[str, Number], pack: dict, second: tuple | None) -> str:
     """排在结论后面的一块。结论还没写全时先不排，由检查去提醒。"""
-    c = spec["conclusion"]
+    c, price = spec["conclusion"], pack["quote"]["price"]
     if any(c.get(key) not in numbers for key in KEYS):
         return ""
-    cases = shifted(path, data_dir, c, numbers)
+    cases = shifted(spec, numbers, pack)
     short = lambda x: f"{x * 100:.2f}".rstrip("0").rstrip(".") + "%"
     row = lambda name, show: [name] + ["算不出" if n is None else show(n) for _, n in cases]
     enough = lambda n: "够" if n[c["long_return"]].value >= n[c["hurdle"]].value else "不够"

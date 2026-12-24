@@ -26,6 +26,7 @@ table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}th,td{p
 th{background:#eaf0f3}td.n{text-align:right;white-space:nowrap}tr,article table{break-inside:avoid}tr:first-child{break-after:avoid}a{color:#225b72;word-break:break-all}
 .appendix{break-before:page}.appendix table{font-size:12px}.appendix td,.appendix th{padding:4px 6px}.appendix .box td:nth-child(2){white-space:nowrap}
 .steady{margin:22px 0}.steady td:first-child{white-space:nowrap}
+.levers td:first-child{white-space:normal;width:38%}.levers :is(th,td):nth-child(n+2):nth-child(-n+4){white-space:nowrap}
 table:has(td.n:nth-child(2)) th+th{text-align:right}p:has(+table){break-after:avoid}
 @media print{.today td b{font-size:11.5pt}figure img{width:86%;display:block;margin:auto}body{font-size:10.5pt;line-height:1.7}main{padding:0;max-width:none}.top,.appendix th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}"""
 SLOT = re.compile(r"\{\{\s*(\w+)\s*(?:\|\s*([^}]+?)\s*)?\}\}")

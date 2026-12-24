@@ -11,7 +11,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import steady
+from . import levers, steady
 from .calc import Number, ReportError, load
 from .check import check
 from .layout import build, fill
@@ -24,13 +24,17 @@ def make(folder: Path, data_root: Path = Path("data"), pdf: bool = True) -> tupl
     spec, numbers, pack = load(source, data_dir)
     second = steady.read_second(folder / steady.SECOND, data_dir) if (folder / steady.SECOND).exists() else None
     text = (folder / "研报.md").read_text("utf-8")
-    html = build(spec, text, numbers, pack, folder / "图", steady.section(source, data_dir, spec, numbers, pack["quote"]["price"], second))
+    solid = steady.section(spec, numbers, pack, second)
+    top = levers.rank(spec, numbers, pack)
+    html = build(spec, text, numbers, pack, folder / "图", solid + levers.section(top, spec, numbers))
     problems, notes = check(spec, text, numbers, html)
-    if said := steady.clash(source, data_dir, spec["conclusion"], numbers, pack["quote"]["price"]):
+    if said := steady.clash(spec, numbers, pack):
         problems.append(said)
     page = folder / f"{pack['company']['name'].replace('*', '')}研报.html"
     page.write_text(html, "utf-8")
-    table = [asdict(x) | {"display": x.text()} for x in numbers.values()]
+    notes += ["最影响结论的假设，理由要写得最扎实：" + "、".join(f"{x.label}（{x.name}）" for x in top)] if top else []
+    weigh = {x.name: {"影响": {"往下": x.down, "往上": x.up, "变到多少结论会变": x.turn}} for x in top}
+    table = [asdict(x) | {"display": x.text()} | weigh.get(x.name, {}) for x in numbers.values()]
     (folder / "数字.json").write_text(json.dumps(table, ensure_ascii=False, indent=1), "utf-8")  # 给审稿的人核对
     summary = folder / "摘要.json"
     for old in (page.with_suffix(".pdf"), summary):
