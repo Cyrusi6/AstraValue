@@ -26,6 +26,10 @@ rel_sale = { label = "2025年向集团营销公司销售商品", file = "年报"
 int_own = { label = "2025年自有资金利息收入（收现）", file = "年报", page = 112, find = "自有资金利息收入 2,745,157,001.08", show = "亿" }
 int_fin = { label = "2025年收取利息、手续费及佣金的现金", file = "年报", page = 64, find = "收取利息、手续费及佣金的现 金 2,525,372,050.12", show = "亿" }
 int_paid = { label = "2025年支付利息、手续费及佣金的现金", file = "年报", page = 13, find = "支付利息、手续费及佣金的现金 141,082,631.31", show = "亿" }
+fin_in = { label = "2026年前三季度财务公司利息收入（利润表）", file = "季报", page = 8, find = "利息收入 2,312,908,859.91", show = "亿" }
+fin_out = { label = "2026年前三季度财务公司利息支出（利润表）", file = "季报", page = 8, find = "利息支出 131,040,110.66", show = "亿" }
+own_in = { label = "2026年前三季度自有资金利息收入（利润表）", file = "季报", page = 8, find = "利息收入 402,102,001.51", show = "亿" }
+own_out = { label = "2026年前三季度利息费用（利润表）", file = "季报", page = 8, find = "利息费用 31,912,633.12", show = "亿" }
 pay_25 = { label = "2025年董事和高管从公司获得的税前报酬合计", file = "年报", page = 26, find = "合计 / / / / / / 383.94", show = "万元" }
 dep_26q3 = { label = "2026年前三季度客户存款和同业存放净增加额", file = "季报", page = 10, find = "客户存款和同业存放款项净增加额 -774,901,684.37", show = "亿" }
 dep_25q3 = { label = "2025年前三季度客户存款和同业存放净增加额", file = "季报", page = 10, find = "客户存款和同业存放款项净增加额 -774,901,684.37 -8,659,745,768.25", show = "亿" }
@@ -71,7 +75,6 @@ direct_9m_25 = { label = "2025年前三季度直销收入", value = 55555000000,
 whole_9m_25 = { label = "2025年前三季度批发收入", value = 72842000000, show = "亿", source = "证券时报（21财经转载）", date = "2026-11-10", url = "https://m.21jingji.com/article/20261110/herald/b8a3be3e2a1e19f5abd9396f07927427.html" }
 imt_growth = { label = "2026年前三季度 i 茅台酒类收入增速", value = 3.614, show = "+0%", source = "虎嗅", date = "2026-10-31", url = "https://www.huxiu.com/article/4901880.html" }
 wly_np = { label = "五粮液2026年前三季度归母净利润增速", value = 0.4998, show = "+%", source = "新浪财经", date = "2026-11-05", url = "https://finance.sina.com.cn/wm/2026-11-05/doc-inixryuh6216141.shtml" }
-wly_9m = { label = "五粮液2026年前三季度营收增速", value = 0.0725, show = "+%", source = "新浪财经", date = "2026-11-05", url = "https://finance.sina.com.cn/wm/2026-11-05/doc-inixryuh6216141.shtml" }
 fj_9m = { label = "山西汾酒2026年前三季度营收增速", value = -0.1380, show = "+%", source = "新浪财经", date = "2026-11-05", url = "https://finance.sina.com.cn/wm/2026-11-05/doc-inixryuh6216141.shtml" }
 lj_9m = { label = "泸州老窖2026年前三季度营收增速", value = -0.3658, show = "+%", source = "新浪财经", date = "2026-11-05", url = "https://finance.sina.com.cn/wm/2026-11-05/doc-inixryuh6216141.shtml" }
 wly_q3 = { label = "五粮液2026年第三季度营收增速", value = -0.3768, show = "+%", source = "新浪财经", date = "2026-11-05", url = "https://finance.sina.com.cn/wm/2026-11-05/doc-inixryuh6216141.shtml" }
@@ -84,12 +87,13 @@ sector_rev = { label = "19家白酒公司2026年前三季度营收增速", value
 sector_profit = { label = "19家白酒公司2026年前三季度归母净利润", value = 97549000000, show = "亿", source = "每日经济新闻", date = "2026-11-03", url = "https://www.nbd.com.cn/articles/2026-11-03/4636635.html" }
 sector_profit_growth = { label = "19家白酒公司2026年前三季度归母净利润增速", value = -0.0955, show = "+%", source = "每日经济新闻", date = "2026-11-03", url = "https://www.nbd.com.cn/articles/2026-11-03/4636635.html" }
 payout_floor = { label = "2024—2026年分红规划的最低分红率", value = 0.75, show = "0%", source = "新华网", date = "2024-11-28", url = "http://gz.news.cn/20241128/e5a2c2ab015e4614b84c46df7d76a46c/c.html" }
-bond10 = { label = "10年期国债收益率（中债估值）：2026年12月17日", value = 0.01491, show = "%", source = "澎湃新闻·澎湃号", date = "2026-12-19", url = "https://www.thepaper.cn/newsDetail_forward_34741349" }
+special_22 = { label = "2022年特别分红", value = 27523000000, show = "0亿", source = "公司公告", date = "2022-11-29", url = "https://static.cninfo.com.cn/finalpage/2022-11-29/1215222413.PDF" }
+special_23 = { label = "2023年特别分红", value = 24000000000, show = "0亿", source = "证券时报网（证券之星转载）", date = "2023-11-20", url = "https://wap.stockstar.com/detail/IG2023112100000023" }
 
 # ---------- 假设 ----------
 [assume]
 q4_growth = { label = "2026年四季度营收同比", value = 0.08, show = "+%", why = "2025年四季度收入下降约两成，基数很低，且合同价比那时高约17%，所以比三季度的约3%高；没有指望预收款再帮忙，要求新收货款同比多约7%，做不到就说明这个假设高了" }
-q4_margin = { label = "2026年四季度归母净利率", value = 0.47, show = "%", why = "2025年四季度只有43.8%，三季度为49.5%。合同价比上年同期高17%，而费用多半固定，所以取得比中间值高；若和上年四季度一样，基准回报会转负，正文列出了结果" }
+q4_margin = { label = "2026年四季度归母净利率", value = 0.465, show = "%", why = "三季度为49.5%。四季度的管理费用率历来比三季度高两个多点，扣掉所得税后约少2个点，得47.5%左右。去年四季度销售费用率猛增到6.9%，如果重演，还要再少2个点。取两者中间。若和上年四季度的43.8%一样，结果写在正文" }
 mt_bear = { label = "悲观：2027年茅台酒收入增速", value = -0.06, show = "+%", why = "批价跌破 i 茅台零售价，提价被迫回吐一部分，直销新客减少" }
 mt_base = { label = "基准：2027年茅台酒收入增速", value = 0.03, show = "+%", why = "提价全年结转有4%到6%，但2026年三季度的涨价只有一小部分变成收入；非标降价2027年起进入同比基数，拖累会减轻，所以取结转幅度的一半多一点。前提是2026年预收款下降主要来自政策改变（公司的解释，数据本身分不出），如果其实是需求弱，这个数就偏高" }
 mt_bull = { label = "乐观：2027年茅台酒收入增速", value = 0.10, show = "+%", why = "批价继续上行，公司能再提一次价，高价产品恢复投放" }
@@ -98,22 +102,25 @@ sr_base = { label = "基准：2027年系列酒收入增速", value = 0.03, show 
 sr_bull = { label = "乐观：2027年系列酒收入增速", value = 0.10, show = "+%", why = "三季度的反弹延续一半左右" }
 margin_bear = { label = "悲观：2027年归母净利率", value = 0.47, show = "%", why = "收入下降而直销的仓储、物流和推广成本降不下来" }
 margin_bull = { label = "乐观：2027年归母净利率", value = 0.50, show = "%", why = "略低于2022—2024年的水平" }
+margin_cut = { label = "基准：2027年归母净利率比2026年少多少", value = 0.5, show = "1个百分点", why = "2026年前三季度净利率已比上年同期低约1个点。2027年继续推代售要付佣金，存款利息也在变少，合同价结转能抵掉一部分，所以取一半" }
 pe_bear = { label = "悲观：一年后的市盈率", value = 18, show = "0倍", why = "2026年6月市场最悲观时的水平，也接近近五年最低" }
-pe_base = { label = "基准：一年后的市盈率", value = 21.5, show = "1倍", why = "不拿现价作依据。按本报告的折现推一年，要求8%回报对应约20.6倍，要求7.5%对应约22.6倍，中点约21.6倍；2024年末和2025年末实际约22.2倍和20.9倍，平均也在21.6倍；近两年每日中位数只有20.3倍，所以往下取到21.5倍" }
+pe_base = { label = "基准：一年后的市盈率", value = 20.5, show = "1倍", why = "不拿现价作依据。近两年每日中位数是20.3倍，2025年末按全年利润算约20.9倍，取两者之间。合理价值上限往后推一年也在这附近" }
 pe_bull = { label = "乐观：一年后的市盈率", value = 25, show = "0倍", why = "近五年中位数，对应增长重回两位数时市场愿意付的价格" }
 p_bear = { label = "悲观情景的可能性", value = 0.25, show = "0%", why = "行业收入仍在下滑，批价只比 i 茅台零售价高一点，且已低于自营门店价" }
 p_base = { label = "基准情景的可能性", value = 0.55, show = "0%", why = "2026年三个季度涨跌互见、合计接近持平，最支持这一种" }
 payout = { label = "2026年度分红率", value = 0.78, show = "0%", why = "2025年度为79%，规划要求不低于75%" }
-ke = { label = "要求的年回报（股权成本，保守）", value = 0.08, show = "%", why = "十年期国债约1.5%，加6.5个百分点的风险补偿。没有银行借款、盈利几乎都能变成现金，所以比一般公司要得少；但增长慢、只靠一个产品，不能再低" }
-ke_low = { label = "要求的年回报（股权成本，宽松）", value = 0.075, show = "%", why = "同样的算法，只加6个百分点，适合把它当成类似债券长期拿的资金。国债收益率回到2%以上，或长期增速到不了3%，这个宽松要求就站不住" }
-g_mid = { label = "2027—2031年可分配现金增速", value = 0.04, show = "%", why = "2027年基准约3%，之后四年要平均约4.3%才能凑到4%，靠隔几年提一次价：2018年初到2026年7月，飞天合同价年均涨约4%。眼下批价只比 i 茅台零售价高不到4%，近一两年提不动，所以这条偏乐观；一直只有3%的结果写在正文" }
-g_late = { label = "2032—2036年可分配现金增速", value = 0.035, show = "%", why = "提价空间收窄，逐步向长期增速靠拢" }
-g_end = { label = "2036年以后的长期增速", value = 0.03, show = "%", why = "大致等于长期物价加少量销量增长" }
-g_poor = { label = "检验区间时的较低长期增速", value = 0.02, show = "0%", why = "长期只剩物价上涨、销量不再增长时的情形" }
+ke = { label = "要求的年回报", value = 0.08, show = "%", why = "十年期国债约1.5%，加6.5个百分点的风险补偿。没有银行借款、盈利几乎都能变成现金，所以比一般公司要得少；但增长慢、只靠一个产品，不能再低" }
+ke_low = { label = "检验用的宽松要求", value = 0.075, show = "%", why = "少要半个点，适合把它当成类似债券长期拿的资金，只用来看结论会不会变" }
+g_mid = { label = "中间：2028—2031年可分配现金增速", value = 0.035, show = "%", why = "飞天合同价2018年初到2026年7月年均涨约4%，但眼下批价只比 i 茅台零售价高不到4%，近一两年提不动；2027年又没有新增茅台酒基酒产能，所以比过去的提价速度低一点" }
+g_late = { label = "中间：2032—2036年可分配现金增速", value = 0.03, show = "%", why = "提价空间收窄，逐步向长期增速靠拢" }
+g_end = { label = "中间：2036年以后的长期增速", value = 0.025, show = "%", why = "十年期国债收益率只有1.5%左右，说明市场预期的长期名义增长不高，永远每年增长3%偏乐观" }
+g_gap = { label = "上下限的增速比中间高或低多少", value = 0.005, show = "%", why = "往上半个点，等于过去的提价速度能一直保持；往下半个点，长期只剩物价上涨" }
+cash_mid = { label = "中间：账上净金融资产有多少按面值算给股东", value = 0.5, show = "0%", why = "2022年和2023年各做过一次特别分红，说明会分；但此后没有再做，什么时候分由控股股东决定。两头分别是全不算和全算，中间取一半" }
 line_h2 = { label = "上调合理价值的线：2027年下半年茅台酒单季收入同比", value = 0.05, show = "0%", why = "下半年提价基本不再贡献同比，仍有这个增速才说明是真增长；上半年同比里自带提价，不用来判断" }
 
 # ---------- 计算 ----------
 [calc]
+bond10 = { label = "十年期国债收益率", expr = "pack['bond10']['value']", show = "%" }
 price = { label = "股价", expr = "pack['quote']['price']", show = "元" }
 shares = { label = "总股本", expr = "pack['quote']['total_shares']", show = "股" }
 cap = { label = "总市值", expr = "pack['quote']['market_cap']", show = "0亿" }
@@ -214,7 +221,7 @@ np_g26e = { label = "2026年归母净利润增速预测", expr = "growth(np_26e,
 np_g26q4 = { label = "2026年四季度归母净利润增速预测", expr = "growth(np_26e - np_9m, quarter(2025, 4, 'parent_net_profit'))", show = "+%" }
 eps_26e = { label = "2026年每股收益预测", expr = "np_26e / shares", show = "1元" }
 mt_26e = { label = "2026年茅台酒收入预测", expr = "mt_9m + (segment('2025-12-31', '茅台酒') - segment('2025-09-30', '茅台酒')) * (1 + q4_growth)", show = "0亿" }
-margin_base = { label = "基准：2027年归母净利率（等于2026年预测）", expr = "np_26e / rev_26e", show = "%" }
+margin_base = { label = "基准：2027年归母净利率", expr = "np_26e / rev_26e - margin_cut / 100", show = "%" }
 rev_27 = { label = "基准：2027年营收", expr = "mt_26e * (1 + mt_base) + (rev_26e - mt_26e) * (1 + sr_base)", show = "0亿" }
 money_27_g = { label = "2027年新收货款需要的增速（预收款不再下降）", expr = "growth(rev_27, rev_26e - advance_cut)", show = "+%" }
 np_bear = { label = "悲观：2027年归母净利润", expr = "(mt_26e * (1 + mt_bear) + (rev_26e - mt_26e) * (1 + sr_bear)) * margin_bear", show = "0亿" }
@@ -239,83 +246,79 @@ d_bull = { label = "乐观：未来12个月每股分红", expr = "eps_26e * payo
 r_bear = { label = "悲观回报", expr = "expected_return(price, v_bear, d_bear)", show = "+%" }
 r_base = { label = "基准回报", expr = "expected_return(price, v_base, d_base)", show = "+%" }
 r_bull = { label = "乐观回报", expr = "expected_return(price, v_bull, d_bull)", show = "+%" }
-pe_zero = { label = "基准盈利下回报归零的市盈率", expr = "(price - d_base) / eps_base", show = "倍" }
+eps_zero = { label = "一年不赚不亏所需的2027年每股收益", expr = "(price - eps_26e * payout + dps_mid) / (pe_base + dps_mid / eps_26e)", show = "1元" }
 r_mid2 = { label = "市盈率回到近两年中位数的回报（用一年后的近四季盈利，和中位数同口径）", expr = "expected_return(price, multiple(eps_base - (np_26e - np_9m) * g_base / shares, pe_mid2), d_base)", show = "+%" }
 r_pe_now = { label = "基准盈利、市盈率保持现在水平的回报", expr = "expected_return(price, multiple(eps_base, pe_26e), d_base)", show = "+%" }
-mt_zero = { label = "基准回报归零时的2027年茅台酒收入增速", expr = "(rev_27 * pe_zero / pe_base - (rev_26e - mt_26e) * (1 + sr_base)) / mt_26e - 1", show = "%" }
-r_q4flat = { label = "2026年四季度营收持平时的基准回报", expr = "expected_return(price, multiple(eps_base * (1 - quarter(2025, 4, 'revenue') * q4_growth * q4_margin / np_26e), pe_base), d_base)", show = "+%" }
-r_q4same = { label = "2026年四季度营收和净利率都与上年同期相同时的基准回报", expr = "expected_return(price, multiple(eps_base * (np_9m + quarter(2025, 4, 'parent_net_profit')) / np_26e, pe_base), d_base)", show = "+%" }
+mt_zero = { label = "一年不赚不亏所需的2027年茅台酒收入增速", expr = "(rev_27 * eps_zero / eps_base - (rev_26e - mt_26e) * (1 + sr_base)) / mt_26e - 1", show = "%" }
+r_q4flat = { label = "2026年四季度营收持平时的基准回报", expr = "expected_return(price, multiple(eps_base * (1 - quarter(2025, 4, 'revenue') * q4_growth * q4_margin / np_26e), pe_base), eps_26e * (1 - quarter(2025, 4, 'revenue') * q4_growth * q4_margin / np_26e) * payout - dps_mid + eps_base * dps_mid / eps_26e)", show = "+%" }
+r_q4same = { label = "2026年四季度营收和净利率都与上年同期相同时的基准回报", expr = "expected_return(price, multiple(eps_base * ((np_9m + quarter(2025, 4, 'parent_net_profit')) / np_26e), pe_base), eps_26e * ((np_9m + quarter(2025, 4, 'parent_net_profit')) / np_26e) * payout - dps_mid + eps_base * dps_mid / eps_26e)", show = "+%" }
 r_m1 = { label = "2027年净利率每低一个百分点，基准回报减少", expr = "multiple(rev_27 * 0.01 / shares, pe_base) / price * 100", show = "0个百分点" }
-yield_next = { label = "未来12个月股息率（基准）", expr = "d_base / price", show = "%" }
 p_bull = { label = "乐观情景的可能性", expr = "1 - p_bear - p_base", show = "0%" }
 r_mean = { label = "按可能性加权的回报", expr = "p_bear * r_bear + p_base * r_base + p_bull * r_bull", show = "+%" }
 eps_need = { label = "按现价买入要赚到要求回报所需的2027年每股收益（市盈率取基准）", expr = "(price * (1 + ke) - eps_26e * payout + dps_mid) / (pe_base + dps_mid / eps_26e)", show = "1元" }
 mt_need = { label = "按现价买入要赚到要求回报所需的2027年茅台酒收入增速", expr = "(rev_27 * eps_need / eps_base - (rev_26e - mt_26e) * (1 + sr_base)) / mt_26e - 1", show = "%" }
 # 可分配现金折现
-cash_26e = { label = "2026年归属股东的可分配现金", expr = "free_25 * np_25 / annual(2025, 'net_profit') * (1 + np_g26e)", show = "0亿" }
-cash_no_int = { label = "剔除税后利息的2026年可分配现金", expr = "cash_26e - (int_own + int_fin - int_paid) * (1 - annual(2025, 'income_tax') / annual(2025, 'pretax_profit')) * np_25 / annual(2025, 'net_profit')", show = "0亿" }
+cash_no_int = { label = "2026年归属股东的可分配现金，不含利息", expr = "(free_25 - (int_own + int_fin - int_paid) * (1 - annual(2025, 'income_tax') / annual(2025, 'pretax_profit'))) * np_25 / annual(2025, 'net_profit') * (1 + np_g26e)", show = "0亿" }
+interest = { label = "2026年归属股东的税后净利息（按前三季度折成全年）", expr = "(fin_in + own_in - fin_out - own_out) * 4 / 3 * (1 - annual(2025, 'income_tax') / annual(2025, 'pretax_profit')) * np_25 / annual(2025, 'net_profit')", show = "0亿" }
+cash_26e = { label = "2026年归属股东的可分配现金，含利息", expr = "cash_no_int + interest", show = "0亿" }
 kept_q4 = { label = "2026年四季度新增可分配现金", expr = "cash_26e / np_26e * (np_26e - np_9m)", show = "0亿" }
 spare = { label = "2026年末净金融资产估计", expr = "(quarter(2026, 3, 'cash') + quarter(2026, 3, 'lend_fund') + rev_repo + debt_1y + loans_bs + debt_inv + other_debt + funds - deposits_bs - dealer_dep) * np_25 / annual(2025, 'net_profit') + kept_q4 - dps_mid * shares", show = "0亿" }
 spare_ps = { label = "每股净金融资产", expr = "spare / shares", show = "元" }
-v_low = { label = "合理价值下限", expr = "round(dcf(cash_no_int, [g_mid] * 5 + [g_late] * 5, ke, g_end, shares, -spare), -1)", show = "元" }
-v_high = { label = "合理价值上限", expr = "round(dcf(cash_no_int, [g_mid] * 5 + [g_late] * 5, ke_low, g_end, shares, -spare), -1)", show = "元" }
-v_plain = { label = "不另算净金融资产时的下限", expr = "round(dcf(cash_26e, [g_mid] * 5 + [g_late] * 5, ke, g_end, shares), -1)", show = "元" }
-v_low_g2 = { label = "长期增速降到2%时的下限", expr = "round(dcf(cash_no_int, [g_mid] * 5 + [g_late] * 5, ke, g_poor, shares, -spare), -1)", show = "元" }
-v_high_g2 = { label = "长期增速降到2%时的上限", expr = "round(dcf(cash_no_int, [g_mid] * 5 + [g_late] * 5, ke_low, g_poor, shares, -spare), -1)", show = "元" }
-pe_ke = { label = "合理价值往后推一年对应的市盈率（要求回报取保守值）", expr = "(dcf(cash_no_int, [g_mid] * 5 + [g_late] * 5, ke, g_end, shares, -spare) * (1 + ke) - d_base) / eps_base", show = "倍" }
-pe_ke_low = { label = "合理价值往后推一年对应的市盈率（要求回报取宽松值）", expr = "(dcf(cash_no_int, [g_mid] * 5 + [g_late] * 5, ke_low, g_end, shares, -spare) * (1 + ke_low) - d_base) / eps_base", show = "倍" }
-sell_at = { label = "市盈率按宽松要求取值、一年也不再赚钱的价格", expr = "round(multiple(eps_base, pe_ke_low) + d_base, -1)", show = "元" }
-r_sell = { label = "在该价格上的基准回报", expr = "expected_return(sell_at, v_base, d_base)", show = "+%" }
-r_ke = { label = "基准盈利、市盈率按保守回报要求取值的回报", expr = "expected_return(price, multiple(eps_base, pe_ke), d_base)", show = "+%" }
-over = { label = "现价比合理价值下限高出", expr = "price / v_low - 1", show = "0%" }
+int_ps = { label = "账上的钱一直不分、只算利息时每股值多少", expr = "interest / ke / shares", show = "元" }
+v_low = { label = "合理价值下限", expr = "round(dcf(cash_no_int, [g_base] + [g_mid - g_gap] * 4 + [g_late - g_gap] * 5, ke, g_end - g_gap, shares, -(spare * 0 + interest / ke * (1 - 0))), -1)", show = "元" }
+v_mid = { label = "合理价值中间值", expr = "round(dcf(cash_no_int, [g_base] + [g_mid] * 4 + [g_late] * 5, ke, g_end, shares, -(spare * cash_mid + interest / ke * (1 - cash_mid))), -1)", show = "元" }
+v_high = { label = "合理价值上限", expr = "round(dcf(cash_no_int, [g_base] + [g_mid + g_gap] * 4 + [g_late + g_gap] * 5, ke, g_end + g_gap, shares, -(spare * 1 + interest / ke * (1 - 1))), -1)", show = "元" }
+v_high_easy = { label = "只要求宽松回报时的上限", expr = "round(dcf(cash_no_int, [g_base] + [g_mid + g_gap] * 4 + [g_late + g_gap] * 5, ke_low, g_end + g_gap, shares, -(spare * 1 + interest / ke_low * (1 - 1))), -1)", show = "元" }
+pe_top = { label = "合理价值上限往后推一年对应的市盈率", expr = "(dcf(cash_no_int, [g_base] + [g_mid + g_gap] * 4 + [g_late + g_gap] * 5, ke, g_end + g_gap, shares, -(spare * 1 + interest / ke * (1 - 1))) * (1 + ke) - d_base) / eps_base", show = "倍" }
+over = { label = "现价比合理价值上限高出", expr = "price / v_high - 1", show = "0%" }
+long = { label = "按现价买入、长期持有的年回报", expr = "implied_return(price, lambda r: dcf(cash_no_int, [g_base] + [g_mid] * 4 + [g_late] * 5, r, g_end, shares, -(spare * cash_mid + interest / r * (1 - cash_mid))), g_end)", show = "%" }
+long_low = { label = "同上，按下限那套假设", expr = "implied_return(price, lambda r: dcf(cash_no_int, [g_base] + [g_mid - g_gap] * 4 + [g_late - g_gap] * 5, r, g_end - g_gap, shares, -(spare * 0 + interest / r * (1 - 0))), g_end - g_gap)", show = "%" }
+long_high = { label = "同上，按上限那套假设", expr = "implied_return(price, lambda r: dcf(cash_no_int, [g_base] + [g_mid + g_gap] * 4 + [g_late + g_gap] * 5, r, g_end + g_gap, shares, -(spare * 1 + interest / r * (1 - 1))), g_end + g_gap)", show = "%" }
+lost = { label = "长期年回报比要求少多少", expr = "(ke - long) * 100", show = "1个百分点" }
+gap_pt = { label = "上下限的增速和中间差多少", expr = "g_gap * 100", show = "1个百分点" }
+g_implied = { label = "现价要赚到要求的回报，可分配现金连续十年的年增速（账上的钱按面值全算）", expr = "implied_growth(price, shares, cash_no_int, ke, g_end + g_gap, 10, -spare)", show = "%" }
+g_mid_low = { label = "下限：2028—2031年增速", expr = "g_mid - g_gap", show = "%" }
+g_end_low = { label = "下限：长期增速", expr = "g_end - g_gap", show = "%" }
+g_mid_high = { label = "上限：2028—2031年增速", expr = "g_mid + g_gap", show = "%" }
+g_end_high = { label = "上限：长期增速", expr = "g_end + g_gap", show = "%" }
+buy_at = { label = "长期年回报够到要求的价格（买入价）", expr = "v_mid", show = "元" }
+sell_at = { label = "按最好的假设长期也赚不到要求的价格（卖出价）", expr = "v_high", show = "元" }
 prem = { label = "在国债之上要求的风险补偿", expr = "(ke - bond10) * 100", show = "1个百分点" }
-v_flat = { label = "可分配现金永远不增长时的每股价值", expr = "round(dcf(cash_no_int, [0], ke, 0, shares, -spare), -1)", show = "元" }
-v_slow = { label = "可分配现金一直按长期增速增长时的每股价值", expr = "round(dcf(cash_no_int, [g_end] * 10, ke, g_end, shares, -spare), -1)", show = "元" }
-v_slow_high = { label = "同上，要求的年回报取宽松值", expr = "round(dcf(cash_no_int, [g_end] * 10, ke_low, g_end, shares, -spare), -1)", show = "元" }
-g_implied = { label = "现价隐含的未来十年可分配现金增速（股权成本取保守值）", expr = "implied_growth(price, shares, cash_no_int, ke, g_end, 10, -spare)", show = "%" }
-long = { label = "按现价买入、长期持有的年回报（账上现金只算利息）", expr = "implied_return(price, lambda r: dcf(cash_26e, [g_mid] * 5 + [g_late] * 5, r, g_end, shares), g_end)", show = "%" }
-long_poor = { label = "同上，长期增速只有2%", expr = "implied_return(price, lambda r: dcf(cash_26e, [g_mid] * 5 + [g_late] * 5, r, g_poor, shares), g_poor)", show = "%" }
-long_full = { label = "按现价长期持有的年回报（账上现金马上全部分掉）", expr = "implied_return(price, lambda r: dcf(cash_no_int, [g_mid] * 5 + [g_late] * 5, r, g_end, shares, -spare), g_end)", show = "%" }
-long_div = { label = "按现价长期持有的年回报（只数分到手的红利）", expr = "implied_return(price, lambda r: dividend_discount(d_base / (1 + g_mid), [g_mid] * 5 + [g_late] * 5, r, g_end), g_end)", show = "%" }
-buy_at = { label = "长期年回报够到要求的价格（买入价）", expr = "v_plain", show = "元" }
 r_buy = { label = "在买入价买入的基准回报", expr = "expected_return(buy_at, v_base, d_base)", show = "+0%" }
 buy_bear = { label = "在买入价买入的悲观回报", expr = "expected_return(buy_at, v_bear, d_bear)", show = "+%" }
-fall_buy = { label = "现价跌到买入价的跌幅", expr = "1 - buy_at / price", show = "0%" }
-long_sell = { label = "在卖出价上长期持有的年回报", expr = "implied_return(sell_at, lambda r: dcf(cash_26e, [g_mid] * 5 + [g_late] * 5, r, g_end, shares), g_end)", show = "%" }
-g_implied_low = { label = "现价隐含的未来十年可分配现金增速（股权成本取宽松值）", expr = "implied_growth(price, shares, cash_no_int, ke_low, g_end, 10, -spare)", show = "%" }
 
 [charts]
 quarters = "trend('营收和归母净利润的单季同比增速', [f'{y}Q{q}' for y, q in [(2024, 4), (2025, 1), (2025, 2), (2025, 3), (2025, 4), (2026, 1), (2026, 2), (2026, 3)]], {n: [growth(quarter(y, q, k), quarter(y - 1, q, k)) * 100 for y, q in [(2024, 4), (2025, 1), (2025, 2), (2025, 3), (2025, 4), (2026, 1), (2026, 2), (2026, 3)]] for n, k in [('营业收入', 'revenue'), ('归母净利润', 'parent_net_profit')]}, '%')"
 cash = "trend('经营现金流：报表数和剔除财务公司存贷往来后的数', ['2024年', '2025年'], {'报表经营现金流': [annual(y, 'operating_cash_flow') / 1e8 for y in (2024, 2025)], '剔除财务公司存贷往来后': [wine_24 / 1e8, wine_25 / 1e8]}, '亿元', 'bar')"
 batch = "trend('飞天原箱批价和经销商合同价', ['2025年初', '2025年12月', '2026年4月', '2026年7月17日', '2026年12月'], {'批价': [batch_0, batch_1, batch_2, batch_3, batch_4], '合同价': [contract_a, contract_a, contract_b, contract_b, contract_c]}, '元/瓶')"
-peers = "trend('四家公司的营收增速', ['贵州茅台', '五粮液', '山西汾酒', '泸州老窖'], {'2025年': [x * 100 for x in (rev_g25, wly_g25, fj_g25, lj_g25)], '2026年前三季度': [x * 100 for x in (rev_9m_g, wly_9m, fj_9m, lj_9m)]}, '%', 'bar')"
+peers = "trend('三家公司的营收增速', ['贵州茅台', '山西汾酒', '泸州老窖'], {'2025年': [x * 100 for x in (rev_g25, fj_g25, lj_g25)], '2026年前三季度': [x * 100 for x in (rev_9m_g, fj_9m, lj_9m)]}, '%', 'bar')"
 pe = "multiple_history('近五年月末市盈率（近四季盈利）', [(m['date'], m['pe_ttm']) for m in pack['valuation_history']['monthly']], pe_mid2)"
 grid = "heatmap('2027年每股价值：利润增速和市盈率各取几个值（元）', sensitivity(eps_26e, [-0.10, -0.05, 0, 0.05, 0.10, 0.15], [16, 18, 20, 22, 24, 26]))"
 
 # ---------- 结论 ----------
 [conclusion]
-rating = "中性"
-headline = "生意初步企稳，价格略贵：有的拿着，没买的等"
-summary = "现价只有按宽松的 {{ke_low}}要求算才合理，按我们要求的 {{ke|0%}}算贵了 {{over}}。未来一年大概只赚 {{r_base|%}}，全靠分红，现在不值得买；长期拿着每年约 {{long}}，仍远高于国债的 {{bond10}}，生意也没有变坏，不必急着卖。"
+rating = "偏空"
+headline = "生意初步企稳，但现价贵了：先减一部分，没买的等"
+summary = "按现价长期拿着，每年大概赚 {{long}}，不到要求的 {{ke|0%}}；就算增长和账上现金都往好里算，也只值 {{v_high}}，现价比这还贵 {{over}}。生意没有变坏，所以先减三分之一，剩下的拿着收分红。"
 value_low = "v_low"
 value_high = "v_high"
-value_note = "把以后每年能分给股东的现金折成今天的钱：按我们要求的 {{ke|0%}}算是下限，放宽到 {{ke_low}}是上限"
+value_note = "把以后每年能分给股东的现金折成今天的钱，都按 {{ke|0%}}的要求算。两头差在以后增长多快，和账上现金算多少给股东"
 return = "r_base"
 long_return = "long"
-long_note = "靠分红和每年 {{g_end|0%}}到 {{g_mid|0%}}的增长，账上现金只算利息。只数分到手的红利是 {{long_div}}，现金马上全分是 {{long_full}}；长期增速若只有 {{g_poor}}，降到 {{long_poor}}"
+long_note = "靠分红和每年 {{g_end}}到 {{g_mid}}的增长，账上现金一半按面值、一半只算利息。往坏里算是 {{long_low}}，往好里算是 {{long_high}}"
 hurdle = "ke"
-hurdle_moves = ["ke", "ke_low"]
+hurdle_moves = ["ke"]
 hurdle_note = "国债约 {{bond10}}，再加 {{prem}}：利润稳、没有银行借款，但增长慢，又只靠一个产品"
-why = "现在买不划算：长期回报比要求的少近一个点，按可能性加权，一年只有 {{r_mean}}。已经持有的不减，是因为卖了也未必更好：基准一年赚 {{r_base|%}}，和国债差不多；长期却比国债高得多；要再跌 {{fall_buy}}才到值得买回的价，而我们的基准没有这么大的跌幅。这个中性离偏空不远：长期增速若只有 {{g_poor}}，合理价值只有 {{v_low_g2}}到 {{v_high_g2}}，现价就明显贵了。"
-holding = "拿着收分红，不加仓。涨到 {{sell_at}}以上而业绩没超预期，卖掉三分之一：到那里长期年回报只剩 {{long_sell}}，一年里按最宽松的估值也赚不到钱。业务变坏就卖掉一半：要么飞天原箱批价月均低于 {{retail_c}}，且最近一期财报里茅台酒单季收入同比下降；要么新分红规划低于利润的 {{payout_floor}}。两样都发生就清仓。"
-new_money = "现在不买。跌到 {{buy_at}}以下、业务没变坏，再分批买：到那里长期年回报才够 {{ke|0%}}（合理下限 {{v_low}}把账上现金按面值全算上，买入价只算它的利息，所以更低），基准情景一年约赚 {{r_buy|0%}}，悲观情景是 {{buy_bear}}。"
+why = "现价比合理价值的上限还贵 {{over}}。长期每年大概赚 {{long}}，比要求少 {{lost}}；一年大概是 {{r_base}}，按可能性加权是 {{r_mean}}，还不如国债。继续全拿着，等于赌市盈率不回落。即使只要求 {{ke_low}}，上限也才 {{v_high_easy}}，仍低于现价。"
+holding = "现在先卖掉三分之一，只卖一次。剩下的拿着收分红，不加仓：生意没坏，长期回报也比国债高。卖出价是 {{sell_at}}，跌回它下面、还没卖的就不用卖了。以后业务变坏，剩下的再卖一半：要么飞天原箱批价月均低于 {{retail_c}}，且最近一期财报里茅台酒单季收入同比下降；要么新分红规划低于利润的 {{payout_floor}}。两样都发生就清仓。"
+new_money = "现在不买。跌到 {{buy_at}}以下、业务没变坏，再分批买：到那里长期年回报才够 {{ke|0%}}，基准情景一年约赚 {{r_buy|0%}}，悲观情景是 {{buy_bear}}。"
 buy = "buy_at"
 sell = "sell_at"
 watch = [
   { date = 2027-04-30, what = "2026 年年报：四季度利润能不能增长 {{np_g26q4|0%}}左右" },
   { date = 2027-10-31, what = "2027 年三季报：没有提价因素后，茅台酒单季收入能不能仍增长 {{line_h2}}以上，能就上调合理价值" },
 ]
-waiting = "等价格，也等需求。{{buy_at}}以下转偏多，{{sell_at}}以上转偏空。需求看两次：2027 年 4 月年报，看四季度利润能不能增长 {{np_g26q4|0%}}左右；2027 年下半年提价因素消失后，看茅台酒单季收入能不能仍增长 {{line_h2}}以上，能就上调合理价值。"
+waiting = "等价格，也等需求。{{sell_at}}以下转中性，{{buy_at}}以下转偏多。需求看两次：2027 年 4 月年报，看四季度利润能不能增长 {{np_g26q4|0%}}左右；2027 年下半年提价因素消失后，看茅台酒单季收入能不能仍增长 {{line_h2}}以上，能就上调合理价值。"
 scenarios = [
   { name = "悲观", what = "批价跌破 i 茅台零售价，2027 年利润 {{g_bear}}，市盈率 {{pe_bear}}", value = "v_bear", return = "r_bear" },
   { name = "基准", what = "提价被产品结构和批发收缩抵掉一部分，2027 年利润 {{g_base}}，市盈率 {{pe_base}}", value = "v_base", return = "r_base" },

@@ -417,13 +417,150 @@ find = "湖南攸县抽水蓄能电站项目2026 年上半年完成投资约2.10
 times = 100000000.0
 show = "2亿"
 
-[web.bond]
-label = "十年期国债到期收益率"
-value = 0.0152
-show = "2%"
-source = "财政部中国国债收益率曲线（按日期查询）"
-date = "2026-12-23"
-url = "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
+[filing.bZhang]
+label = "张掖抽蓄总预算"
+file = "年报"
+page = 159
+find = "甘肃张掖 抽水蓄能 电站 957,002.65"
+times = 10000
+show = "2亿"
+
+[filing.bYou]
+label = "攸县抽蓄总预算"
+file = "年报"
+page = 159
+find = "湖南攸县 广寒坪抽 水蓄能电 站 1,099,743.00"
+times = 10000
+show = "2亿"
+
+[filing.bFeng]
+label = "奉节抽蓄总预算"
+file = "年报"
+page = 159
+find = "重庆奉节 菜籽坝抽 水蓄能电 站 840,258.00"
+times = 10000
+show = "2亿"
+
+[filing.bGong]
+label = "巩义抽蓄总预算"
+file = "年报"
+page = 159
+find = "河南巩义 后寺河抽 水蓄能电 站 855,513.00"
+times = 10000
+show = "2亿"
+
+[filing.bXun]
+label = "寻乌抽蓄总预算"
+file = "年报"
+page = 159
+find = "江西寻乌 抽水蓄能 电站 795,000.00"
+times = 10000
+show = "2亿"
+
+[filing.bXiu]
+label = "休宁抽蓄总预算"
+file = "年报"
+page = 159
+find = "安徽休宁 里庄抽水 蓄能电站 815,118.00"
+times = 10000
+show = "2亿"
+
+[filing.bQing]
+label = "青龙抽蓄总预算"
+file = "年报"
+page = 160
+find = "河北青龙 冰沟抽水 蓄能电站 722,500.00"
+times = 10000
+show = "2亿"
+
+[filing.dGong]
+label = "巩义抽蓄六月末累计投入"
+file = "中报"
+page = 11
+find = "河南巩义抽水蓄能电站项目2026 年上半年完成投资约2.29 亿元，截至2026 年6 月底累计完成投资约9.43"
+times = 100000000.0
+show = "2亿"
+
+[filing.dXun]
+label = "寻乌抽蓄六月末累计投入"
+file = "中报"
+page = 11
+find = "江西寻乌抽水蓄能电站项目2026 年上半年完成投资约1.03 亿元，截至2026 年6 月底累计完成投资约5.55"
+times = 100000000.0
+show = "2亿"
+
+[filing.dZhang]
+label = "张掖抽蓄六月末累计投入"
+file = "中报"
+page = 11
+find = "甘肃张掖抽水蓄能电站项目2026 年上半年完成投资约1.60 亿元，截至2026 年6 月底累计完成投资约22.78"
+times = 100000000.0
+show = "2亿"
+
+[filing.dFeng]
+label = "奉节抽蓄六月末累计投入"
+file = "中报"
+page = 11
+find = "重庆奉节抽水蓄能电站项目2026 年上半年完成投资约0.63 亿元，截至2026 年6 月底累计完成投资约8.62"
+times = 100000000.0
+show = "2亿"
+
+[filing.dYou]
+label = "攸县抽蓄六月末累计投入"
+file = "中报"
+page = 11
+find = "湖南攸县抽水蓄能电站项目2026 年上半年完成投资约2.10 亿元，截至2026 年6 月底累计完成投资约13.69"
+times = 100000000.0
+show = "2亿"
+
+[filing.dXiu]
+label = "休宁抽蓄2025年末累计投入"
+file = "年报"
+page = 159
+find = "安徽休宁 里庄抽水 蓄能电站 815,118.00 139,386,555.63 24,786,889.88 164,173,445.51"
+show = "2亿"
+
+[filing.dQing]
+label = "青龙抽蓄2025年末累计投入"
+file = "年报"
+page = 160
+find = "河北青龙 冰沟抽水 蓄能电站 722,500.00 5,661,014.94 5,661,014.94"
+show = "2亿"
+
+[filing.endbill]
+label = "六月末应付工程尾款"
+file = "中报"
+page = 141
+find = "工程款 14,841,280,038.27"
+show = "2亿"
+
+[filing.bill25]
+label = "2025年末应付工程款"
+file = "年报"
+page = 171
+find = "工程款 15,806,517,481.96"
+show = "2亿"
+
+[filing.bill24]
+label = "2024年末应付工程款"
+file = "年报"
+page = 171
+find = "工程款 15,806,517,481.96 23,362,007,220.71"
+show = "2亿"
+
+[filing.cipadd]
+label = "2025年在建工程新增投入"
+file = "年报"
+page = 160
+find = "合计 11,963,811.68 6,691,268,669.79 6,514,535,178.39"
+show = "2亿"
+
+[filing.earned24]
+label = "2024年权益法投资收益"
+file = "年报"
+page = 188
+find = "权益法核算的长期股权投资收益 4,616,251,811.46 4,356,080,236.09"
+show = "2亿"
 
 [web.shiptotal]
 label = "葛洲坝航运可研出资估算"
@@ -503,12 +640,6 @@ value = 0.04
 show = "1%"
 why = "电站寿命长且有明确分红政策，但来水集中、债务需滚动续借。愿以约五年累积的额外回报补偿一次约两成的盈利冲击。若流域分散、负债显著下降可下调。"
 
-[assume.shock]
-label = "要求回报的上下测试幅度"
-value = 0.01
-show = "1%"
-why = "用额外回报的四分之一检验利率与风险判断的误差，观察资金成本变化能否改变买卖方向。"
-
 [assume.starter]
 label = "首次买入占计划资金"
 value = 0.3333333333333333
@@ -539,12 +670,6 @@ value = 0.15
 show = "0%"
 why = "乌东德已恢复西部优惠税率。依公司问询回复，白鹤滩预计今年结束减半。若纳税口径调整，以新披露为准。远期假设西部政策续期，未续期则下调盈利。"
 
-[assume.maintfactor]
-label = "非挡水资产折旧摊销用于更新的比例"
-value = 1.0
-show = "0%"
-why = "机器、房屋和软件终须更新，按非挡水部分全额预留。挡水建筑物寿命长，建设期暂不假设整体重建，日常检修已入费用。若出现大额坝体更新，应增加预留。"
-
 [assume.build]
 label = "从2027年起的整年建设预算期"
 value = 7
@@ -557,17 +682,17 @@ value = 0.0
 show = "0亿"
 why = "通行费和上网电价补偿都未见明确金额，暂不计直接回报。若获得批复按净收益调整。"
 
-[assume.recent]
-label = "最近一年净还债速度权重"
-value = 0.5
+[assume.maintfactor]
+label = "非挡水资产折旧摊销用于更新的比例"
+value = 0.7
 show = "0%"
-why = "最近一年还债放慢，近三年平均仍快。工程开支增加，折中采用两段速度的均值。若净债务持续增加，取消预计节息。"
+why = "去年购建支出扣掉在建工程新增投入和付掉的工程尾款，用在现有资产上的约44亿元，只有这部分折旧摊销的四成。但机组会陆续到寿命，长期要接近全额，所以取两者中间。挡水建筑物寿命长，不假设整体重建，日常检修已入费用。若更新支出明显高于或低于这个数，按实际改。"
 
 [assume.projectmix]
 label = "新投资收益取上下端之间的位置"
 value = 0.5
 show = "0%"
-why = "以长期股权投资的分红率和权益法收益率为参照，前者只反映已宣告分红，后者含尚未分回的收益。投产和回款都要时间，取两者中点，投产后用项目实际净收益替代。"
+why = "以长期股权投资为参照，低端只算宣告分红，高端是近两年权益法收益扣掉减值。抽蓄容量电价按弥补平均成本的原则定，不宜取高端，取两者中点，投产后用项目实际净收益替代。"
 
 [assume.buffer]
 label = "买价从基准向下限靠拢的比例"
@@ -576,16 +701,17 @@ show = "0%"
 why = "工程现金流和远期投资效率尚未验证，留出基准到下限一半的差额。若电价补偿和项目回报明确，可缩小折价。"
 
 [assume.cut]
-label = "首次减仓占原持股"
+label = "每次减仓占原持股"
 value = 0.3333333333333333
 show = "1%"
-why = "越过高端估值或盈利与现金同时偏弱时先降敞口，保留多数股数等下次披露，单个枯季不连续卖出。"
+why = "价格超过合理价值上限，或盈利与现金同时偏弱时先降敞口。分红仍付得起，长期回报也高于国债，所以保留多数股数，等下次披露再看。"
 
 [calc]
 waterh = { label = "上半年三峡来水同比", expr = "growth(half26,half25)", show = "+%" }
 waterq = { label = "第三季度三峡来水同比", expr = "growth(water26-half26,water25-half25)", show = "+%" }
 price = { label = "收盘价", expr = "pack['quote']['price']", show = "2元" }
 shares = { label = "总股本", expr = "pack['quote']['total_shares']", show = "股" }
+bond = { label = "十年期国债收益率", expr = "pack['bond10']['value']", show = "2%" }
 control = { label = "十月底控股股东直接持股占比", expr = "pack['datasets']['controller']['rows'][0]['持股（%）']/100", show = "2%" }
 pledge = { label = "九月末质押占集团持股", expr = "pledged/pack['datasets']['holders']['rows'][1]['持股（股）']", show = "2%" }
 interim = { label = "已除息的中期每股派现", expr = "pack['datasets']['dividends']['rows'][1]['每10股派现（元，含税）']/10", show = "2元" }
@@ -599,6 +725,7 @@ first = { label = "上半年归母同比", expr = "growth(ytd(2026,2,'parent_net
 profitq = { label = "第三季度归母同比", expr = "growth(quarter(2026,3,'parent_net_profit'),quarter(2025,3,'parent_net_profit'))", show = "+%" }
 coreq = { label = "第三季度扣非归母同比", expr = "growth(quarter(2026,3,'adjusted_profit'),quarter(2025,3,'adjusted_profit'))", show = "+%" }
 slope = { label = "第三季度扣非减少额占收入减少额", expr = "(quarter(2025,3,'adjusted_profit')-quarter(2026,3,'adjusted_profit'))/(quarter(2025,3,'revenue')-quarter(2026,3,'revenue'))", show = "%" }
+invq = { label = "第三季度投资收益同比减少额", expr = "quarter(2025,3,'invest_income')-quarter(2026,3,'invest_income')", show = "2亿" }
 nineprofit = { label = "前三季归母", expr = "ytd(2026,3,'parent_net_profit')", show = "亿" }
 ninechange = { label = "前三季归母同比", expr = "growth(nineprofit,ytd(2025,3,'parent_net_profit'))", show = "+%" }
 ocf = { label = "前三季经营现金净额", expr = "ytd(2026,3,'operating_cash_flow')", show = "亿" }
@@ -626,6 +753,8 @@ hurdle = { label = "年回报要求", expr = "bond+premium", show = "2%" }
 retain = { label = "利润留存比例", expr = "1-pay", show = "0%" }
 pe = { label = "近四季市盈率", expr = "pack['quote']['pe_ttm']", show = "2倍" }
 rank = { label = "两年市盈率分位", expr = "pack['valuation_history']['pe_ttm_2y']['percentile']", show = "%" }
+peerlow = { label = "同行市盈率最低", expr = "min(x['pe_ttm'] for x in pack['peers'])", show = "2倍" }
+peerhigh = { label = "同行市盈率最高", expr = "max(x['pe_ttm'] for x in pack['peers'])", show = "2倍" }
 midpe = { label = "两年市盈率中位数", expr = "pack['valuation_history']['pe_ttm_2y']['median']", show = "2倍" }
 minpe = { label = "两年最低市盈率", expr = "pack['valuation_history']['pe_ttm_2y']['low']", show = "2倍" }
 maxpe = { label = "两年最高市盈率", expr = "pack['valuation_history']['pe_ttm_2y']['high']", show = "2倍" }
@@ -636,7 +765,7 @@ fourchange = { label = "上年末季公允价值变动收益", expr = "quarter(2
 saveq = { label = "第三季度财务费用同比节省", expr = "quarter(2025,3,'finance_expense')-quarter(2026,3,'finance_expense')", show = "亿" }
 unitold = { label = "上年同期每度发电收入（2024年）", expr = "segment('2024-12-31','境内水电行业')/(vol24*1e8)", show = "4元" }
 unitdiff = { label = "2025年每度发电收入同比", expr = "growth(unit,unitold)", show = "+%" }
-margin = { label = "剔除节息后收入变化转为归母的比例", expr = "slope+saveq*after/(quarter(2025,3,'revenue')-quarter(2026,3,'revenue'))", show = "%" }
+margin = { label = "剔除节息和投资收益后收入变化转为归母的比例", expr = "slope+(saveq*after-invq)/(quarter(2025,3,'revenue')-quarter(2026,3,'revenue'))", show = "%" }
 taxprice = { label = "每度电的归母利润增量", expr = "unit*margin", show = "3元" }
 loss = { label = "调整减值金额", expr = "-writeoff*lossfactor", show = "2亿" }
 tempdiff = { label = "已确认递延税资产对应减值差异增加", expr = "tempEnd-tempStart", show = "2亿" }
@@ -670,55 +799,56 @@ shipleft = { label = "航运剩余估算（六月末）", expr = "shiptotal-ship
 ship = { label = "航运年度支出", expr = "shipleft/(build+0.5)", show = "2亿" }
 depr = { label = "折旧摊销总额", expr = "depf+lease+intang+amort", show = "2亿" }
 maint = { label = "每年维持性投入", expr = "(depr-wall)*maintfactor", show = "2亿" }
+renew = { label = "2025年用在现有资产上的购建支出估计", expr = "annual(2025,'capex')-(bill24-bill25)-cipadd", show = "0亿" }
 invprofit = { label = "基期投资收益", expr = "annual(2025,'invest_income')", show = "亿" }
 gap = { label = "投资收益未收现估计", expr = "invprofit-incash", show = "2亿" }
 kept = { label = "基准归母留存", expr = "profit27*retain", show = "2亿" }
 pool = { label = "扣掉未收现后的年度现金预算", expr = "kept+depr-gap", show = "2亿" }
-extra = { label = "留存以外可用于偿债和投资的净额", expr = "depr-gap-maint-ship", show = "2亿" }
-usable = { label = "可用于净还债和扩建的现金", expr = "pool-maint-ship", show = "2亿" }
-repay = { label = "年度净还债额", expr = "min(usable,annualpay*(1-recent)+recentpay*recent)", show = "2亿" }
-expand = { label = "年度有收益扩建投入", expr = "usable-repay", show = "2亿" }
-debtYield = { label = "还债税后回报", expr = "cost*(1-twu)", show = "2%" }
+usable = { label = "扣掉更新和航运后的现金", expr = "pool-maint-ship", show = "2亿" }
+endpay = { label = "每年付的工程尾款", expr = "endbill/(build+0.5)", show = "2亿" }
+pumpbudget = { label = "七座在建抽蓄总预算", expr = "bZhang+bYou+bFeng+bGong+bXun+bXiu+bQing", show = "0亿" }
+pumpleft = { label = "七座抽蓄还没投的钱", expr = "pumpbudget-dZhang-dYou-dFeng-dGong-dXun-dXiu-dQing", show = "0亿" }
+expand = { label = "抽蓄每年投入", expr = "pumpleft/(build+0.5)", show = "2亿" }
+repay = { label = "年度净还债额", expr = "usable-endpay-expand", show = "2亿" }
+debtYield = { label = "还债税后回报", expr = "cost*(1-(twu+parenttax)/2)", show = "2%" }
 interest = { label = "每批净还债的年节息", expr = "repay*debtYield", show = "2亿" }
 equityavg = { label = "长期股权投资平均余额", expr = "(book0+book1)/2", show = "亿" }
 rl = { label = "远期低端投入收益率", expr = "distrib/equityavg", show = "2%" }
-rh = { label = "远期高端投入收益率", expr = "earned/equityavg", show = "2%" }
+rh = { label = "新投资收益率高端：近两年权益法收益扣减值", expr = "(earned+earned24+writeoff)/(equityavg+book0)", show = "2%" }
 rb = { label = "基准投入收益率", expr = "rl+(rh-rl)*projectmix", show = "2%" }
-projects = { label = "投产后每年新增净利润", expr = "expand*build*rb", show = "2亿" }
 shipdrag = { label = "投产后航运年净拖累", expr = "(shipdep-comp)*(1-parenttax)", show = "2亿" }
+flatcash = { label = "投运后每年固定多出的折旧现金", expr = "depr-maint-gap", show = "2亿" }
+projlow = { label = "抽蓄全部投产后年净利润，低端", expr = "pumpbudget*rl", show = "2亿" }
+projects = { label = "抽蓄全部投产后年净利润，基准", expr = "pumpbudget*rb", show = "2亿" }
+projhigh = { label = "抽蓄全部投产后年净利润，高端", expr = "pumpbudget*rh", show = "2亿" }
+steadylow = { label = "首个完整投运年度归母，低端", expr = "profit27+build*interest+projlow-shipdrag", show = "亿" }
 steady = { label = "首个完整投运年度归母", expr = "profit27+build*interest+projects-shipdrag", show = "亿" }
+steadyhigh = { label = "首个完整投运年度归母，高端", expr = "profit27+build*interest+projhigh-shipdrag", show = "亿" }
 steadydiv = { label = "首个完整投运年度每股股息", expr = "steady*pay/shares", show = "2元" }
-rate = { label = "稳定期可再投资金占盈利", expr = "(steady*retain+depr-maint-gap)/steady", show = "2%" }
-gl = { label = "远期股息增速下限", expr = "rate*rl", show = "2%" }
-g = { label = "基准远期股息增速", expr = "rate*rb", show = "2%" }
-gh = { label = "远期股息增速上限", expr = "rate*rh", show = "2%" }
+gfirst = { label = "投运后头一年股息增速", expr = "rb*(retain+flatcash/steady)", show = "2%" }
+g = { label = "投运后股息增速最后降到", expr = "rb*retain", show = "2%" }
+low = { label = "价值下限", expr = "(present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[(steadylow+flatcash/retain)*pay/shares],hurdle,rl*retain)-present_value([0]*(build+1)+[flatcash/retain*pay/shares],hurdle,0))*(1+hurdle)**midyear", show = "2元" }
+base = { label = "基准价值", expr = "(present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[(steady+flatcash/retain)*pay/shares],hurdle,rb*retain)-present_value([0]*(build+1)+[flatcash/retain*pay/shares],hurdle,0))*(1+hurdle)**midyear", show = "2元" }
+high = { label = "价值上限", expr = "(present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[(steadyhigh+flatcash/retain)*pay/shares],hurdle,rh*retain)-present_value([0]*(build+1)+[flatcash/retain*pay/shares],hurdle,0))*(1+hurdle)**midyear", show = "2元" }
+basehalf = { label = "投运后一半现金继续还债时的基准价值", expr = "(present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[(steady+flatcash/retain)*pay/shares],hurdle,(rb+debtYield)/2*retain)-present_value([0]*(build+1)+[flatcash/retain*pay/shares],hurdle,0))*(1+hurdle)**midyear", show = "2元" }
+interestbest = { label = "更新只按去年实际支出时每批还债的年节息", expr = "(repay+maint-renew)*debtYield", show = "2亿" }
+best = { label = "两项都取有利一端时的价值", expr = "(present_value([d1]+[(profit27+i*interestbest)*pay/shares for i in range(build)]+[((steadyhigh+build*(interestbest-interest))+(depr-renew-gap)/retain)*pay/shares],hurdle,rh*retain)-present_value([0]*(build+1)+[(depr-renew-gap)/retain*pay/shares],hurdle,0))*(1+hurdle)**midyear", show = "2元" }
+overhigh = { label = "现价高于价值上限", expr = "price/high-1", show = "%" }
 nonparent = { label = "利息和少数股东分配等年付现代理", expr = "ttmout-(interim+finaldiv)*shares", show = "亿" }
 ocf27 = { label = "明年经营现金估计", expr = "profit27+depr-invprofit+nonparent", show = "亿" }
 out27 = { label = "明年支付今年股息及其他付现", expr = "profit26*pay+nonparent", show = "亿" }
-cap27 = { label = "明年购建预算", expr = "maint+ship+expand", show = "亿" }
+cap27 = { label = "明年购建预算", expr = "maint+ship+expand+endpay", show = "亿" }
 cover27 = { label = "明年预计覆盖倍数", expr = "(ocf27-cap27)/out27", show = "2倍" }
 headroom = { label = "可承受的额外购建支出", expr = "ocf27-cap27-out27", show = "亿" }
-less = { label = "低要求回报", expr = "hurdle-shock", show = "2%" }
-more = { label = "高要求回报", expr = "hurdle+shock", show = "2%" }
-low = { label = "价值下限", expr = "present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],hurdle,gl)*(1+hurdle)**midyear", show = "2元" }
-base = { label = "基准价值", expr = "present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],hurdle,g)*(1+hurdle)**midyear", show = "2元" }
-investlong = { label = "投运后每年新增投资", expr = "steady*rate", show = "0亿" }
-ghalf = { label = "一半继续还债时的股息增速", expr = "rate*(debtYield+rb)/2", show = "2%" }
-basehalf = { label = "一半继续还债时的基准价值", expr = "present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],hurdle,ghalf)*(1+hurdle)**midyear", show = "2元" }
-high = { label = "价值上限", expr = "present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],hurdle,gh)*(1+hurdle)**midyear", show = "2元" }
-higher = { label = "低要求基准价值", expr = "present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],less,g)*(1+less)**midyear", show = "2元" }
-lower = { label = "高要求基准价值", expr = "present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],more,g)*(1+more)**midyear", show = "2元" }
 explicit = { label = "逐年预测分红现值", expr = "sum(x/(1+hurdle)**(i+1-midyear) for i,x in zip(range(build+2),[d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv]))", show = "2元" }
 future = { label = "稳定期占比", expr = "1-explicit/base", show = "%" }
-equiv = { label = "现价减显性股息的期末等价额", expr = "(price-explicit)*(1+hurdle)**(build+2-midyear)", show = "2元" }
-breakeven = { label = "现价要求的远期股息增速", expr = "(equiv*hurdle-steadydiv)/(equiv+steadydiv)", show = "2%" }
-needroi = { label = "现价要求的远期再投资回报", expr = "breakeven/rate", show = "2%" }
 buy = { label = "初次买价", expr = "((base-(base-low)*buffer)*100//1)/100", show = "2元" }
 sell = { label = "首次减仓价", expr = "(high*100//1+1)/100", show = "2元" }
 discount = { label = "买价相对基准折让", expr = "1-buy/base", show = "%" }
 drop = { label = "离买价还需跌", expr = "1-buy/price", show = "%" }
-long = { label = "按现价长期回报", expr = "implied_return(price,lambda r: present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],r,g)*(1+r)**midyear,g)", show = "2%" }
-atbuy = { label = "买价长期回报", expr = "implied_return(buy,lambda r: present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[steadydiv],r,g)*(1+r)**midyear,g)", show = "2%" }
+long = { label = "按现价长期回报", expr = "implied_return(price,lambda r: (present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[(steady+flatcash/retain)*pay/shares],r,rb*retain)-present_value([0]*(build+1)+[flatcash/retain*pay/shares],r,0))*(1+r)**midyear,g)", show = "2%" }
+longbest = { label = "两项都取有利一端时按现价的长期回报", expr = "implied_return(price,lambda r: (present_value([d1]+[(profit27+i*interestbest)*pay/shares for i in range(build)]+[((steadyhigh+build*(interestbest-interest))+(depr-renew-gap)/retain)*pay/shares],r,rh*retain)-present_value([0]*(build+1)+[(depr-renew-gap)/retain*pay/shares],r,0))*(1+r)**midyear,rh*retain)", show = "2%" }
+atbuy = { label = "买价长期回报", expr = "implied_return(buy,lambda r: (present_value([d1]+[(profit27+i*interest)*pay/shares for i in range(build)]+[(steady+flatcash/retain)*pay/shares],r,rb*retain)-present_value([0]*(build+1)+[flatcash/retain*pay/shares],r,0))*(1+r)**midyear,g)", show = "2%" }
 target = { label = "一年后基准价值", expr = "multiple(profit27/shares,midpe*revert+pe*(1-revert))", show = "2元" }
 bear = { label = "一年后悲观价值", expr = "multiple(profitlow/shares,minpe)", show = "2元" }
 bull = { label = "一年后乐观价值", expr = "multiple(profithigh/shares,maxpe)", show = "2元" }
@@ -733,33 +863,33 @@ saved = { label = "明年比当年分红多预留", expr = "(profit27-profit26)*
 
 [charts]
 earnings = "trend('上半年多赚的钱，没能抵消第三季度的下滑', ['第一季度','第二季度','第三季度'], {f'{y}年归母净利润':[quarter(y,q,'parent_net_profit')/1e8 for q in range(1,4)] for y in [2025,2026]}, '亿元', 'bar')"
-cash = "compare('建设期每年可用的现金，分别花在哪里？', [('维持现有资产',maint/1e8),('航运扩能',ship/1e8),('净还债',repay/1e8),('有收益的新项目',expand/1e8)], '亿元')"
-value = "compare('稳定期股息增长不同，今天的价值相差多少？', [('现价',price),(f'年增{gl:.2%}',low),(f'年增{g:.2%}',base),(f'年增{gh:.2%}',high)],'元／股')"
+cash = "compare('建设期每年可用的现金，分别花在哪里？', [('维持现有资产',maint/1e8),('航运扩能',ship/1e8),('付工程尾款',endpay/1e8),('抽水蓄能',expand/1e8),('净还债',repay/1e8)], '亿元')"
+value = "compare('新投资赚多少，决定今天每股值多少', [('现价',price),(f'新投资赚{rl:.2%}',low),(f'新投资赚{rb:.2%}',base),(f'新投资赚{rh:.2%}',high)],'元／股')"
 
 [conclusion]
-rating = "中性"
-headline = "分红还有增长空间，现价先拿着，等回落再买"
-summary = "折旧收回的现金，扣掉设备更新、航运工程和未收现收益，每年还能多出{{extra}}用来还债和扩建，以后的分红因此能涨。但按现价买入，长期回报还没到要求，先拿着不追。"
+rating = "偏空"
+headline = "分红靠得住，但现价贵了：先减一部分，没买的别追"
+summary = "按现价长期拿着，每年大概赚{{long}}，不到要求的{{hurdle}}，现价比合理价值的上限还高{{overhigh}}。在建的抽蓄电站还要再投{{pumpleft}}，能用来还债和提高分红的钱没有看上去多。先减约{{cut}}，剩下的拿着收分红。"
 value_low = "low"
 value_high = "high"
 return = "ret"
 long_return = "long"
 hurdle = "hurdle"
 hurdle_moves = ["premium"]
-value_note = "按未来税前分红折现，基准{{base}}，两端分别用现有股权投资的分红率和盈利率估算新投入的回报。"
-long_note = "只算股东可得的税前股息，远期年增{{g}}，最难判断的是新项目能赚多少。"
+value_note = "按未来税前分红折现，基准{{base}}，两端分别按新投资每年赚{{rl}}和{{rh}}算。"
+long_note = "只算股东可得的税前股息。工程投运后股息先年增{{gfirst}}，再慢慢降到{{g}}，最难判断的是新项目能赚多少。"
 hurdle_note = "以同日十年期国债收益率{{bond}}为起点，另要{{premium}}补偿同一流域的来水波动及借债压力。"
-why = "现价比基准价值高{{gapBase}}。即使明年利润回升，市盈率若回到近两年中位数，一年含息仍约{{ret}}。长期靠分红预计年赚{{long}}，比要求的{{hurdle}}少{{lost}}，不值得加仓。但现价仍在合理区间，建设期开支后现金预计能覆盖分红付息，短期水量波动还不足以让持有人卖出。"
-holding = "继续持有，不加仓。到{{sell}}或以上，或下面两件事都没过，就转偏空，减掉原持股的约{{cut}}，只执行一次。"
+why = "现价比基准价值高{{gapBase}}，比上限也高{{overhigh}}。明年利润会回升，但市盈率若回到近两年中位数，一年含息仍约{{ret}}。长期靠分红预计每年赚{{long}}，比要求少{{lost}}。就算新项目回报和设备更新都往好里算，长期也只有{{longbest}}，刚接近要求，没有余地。"
+holding = "现在先减掉原持股的约{{cut}}，只减一次。剩下的拿着收分红，不加仓：分红付得起，长期回报也高于国债。卖价是{{sell}}，跌回它下面、还没减的就不用减了。下面两件事如果都没过，剩下的再减约{{cut}}。"
 new_money = "现在不买。跌到{{buy}}或以下且下面两件事都过关才转偏多，先用计划资金的{{starter}}买入或加仓，余款等下次财报。今后每次除息，两价同步减去当次每股股息。"
-waiting = "看两件事。第一件是能分多少：一月先看2026年发电是否达到{{volguard}}，年报出来后改看全年每股分红是否达到{{divguard}}，一次性减值的影响先剔除。第二件是现金够不够：近四季经营现金扣掉购建款，除以分红付息，要达到{{boundary}}，目前是{{rolling}}。一件没过，继续持有但暂停买入。两件都没过，按上述比例减仓。到卖价就减，不重复卖。到1月15日还没公告发电量，也先暂停买入。"
+waiting = "等价格回落，也看两件事。第一件是能分多少：一月先看2026年发电是否达到{{volguard}}，年报出来后改看全年每股分红是否达到{{divguard}}，一次性减值的影响先剔除。第二件是现金够不够：近四季经营现金扣掉购建款，除以分红付息，要达到{{boundary}}，目前是{{rolling}}。一件没过就不买，两件都没过再减仓。到1月15日还没公告发电量，也先不买。"
 buy = "buy"
 sell = "sell"
 watch = [
-  { date = 2027-01-15, what = "核对全年发电公告，低于{{volguard}}或到日仍未公告就暂停买入，年报后改看全年分红。若发电和覆盖都不达标，减约{{cut}}，已减不重复。" },
+  { date = 2027-01-15, what = "核对全年发电公告，低于{{volguard}}或到日仍未公告就暂停买入。这一天不触发减仓，年报后再和全年分红一起看。" },
   { date = 2027-02-15, what = "复查中期分红实施公告，除息日将两价各减当次每股派息，未除息不调。中期金额不单独触发减仓。" },
-  { date = 2027-04-30, what = "以调整后的全年每股分红{{divguard}}取代发电观察线，全年现金覆盖看{{boundary}}。一项低就停买，两项低或到卖价就减约{{cut}}，已减不重复。" },
-  { date = 2027-08-31, what = "保留全年调整股息{{divguard}}条件，按中报更新近四季覆盖{{boundary}}。任一不足停买，双低或到卖价减约{{cut}}，已减不重复。两项通过才按除息后买价操作。" }
+  { date = 2027-04-30, what = "以调整后的全年每股分红{{divguard}}取代发电观察线，全年现金覆盖看{{boundary}}。一项低就停买，两项都低就把剩下的再减约{{cut}}。" },
+  { date = 2027-08-31, what = "保留全年调整股息{{divguard}}条件，按中报更新近四季覆盖{{boundary}}。任一不足停买，两项都低且还没为此减过，就把剩下的再减约{{cut}}。" }
 ]
 scenarios = [
   { name = "基准", what = "明年发电{{normal}}，归母{{profit27}}，市盈率{{midpe}}", value = "target", return = "ret" },
