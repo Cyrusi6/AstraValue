@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
 <title>研报</title>
 <link rel="stylesheet" href="/page/style.css">
 <div class="reader">
@@ -23,7 +24,7 @@ async function show() {
   const head = add(side, "div", "head");
   add(head, "h1", "", report.name);
   add(head, "span", "rating", report.rating);
-  if (report.draft) add(head, "span", "draft", "还没定稿");
+  if (report.draft) add(head, "span", "rating draft", "还没定稿");
   const place = add(side, "div");
   const pdf = add(side, "a", "button", "打开 PDF");
   pdf.href = `/files/${code}.pdf`;
@@ -50,13 +51,15 @@ async function show() {
 
   try {
     const now = (await get("/api/prices"))[code];
-    drawBar(place, { ...report, buy: now.buy, sell: now.sell }, now.price, "现价");
-    add(place, "p", now.state === "between" ? "soft" : "signal", signal(now));
+    drawPrice(place, report, now);
+    drawBar(place, report, now);
+    add(place, "p", now.state === "between" ? "" : "warn", signal(now));
     if (payoutNote(report, now)) add(place, "p", "soft", payoutNote(report, now) + (now.payouts.length ? "左边正文里还是写稿时的价位。" : ""));
     if (now.hit) drawCheck(place, report.checks[now.hit.key]);
     add(place, "p", "soft", "现价时间 " + now.time);
   } catch (error) {
-    drawBar(place, report, report.price, "写稿时");
+    drawPrice(place, report);
+    drawBar(place, report);
     add(place, "p", "soft", "现价没取到，这里是写稿那天的股价。");
   }
 }

@@ -22,24 +22,35 @@ const yuan = (x) => x.toLocaleString("zh-CN", { maximumFractionDigits: 2 }) + " 
 const percent = (x) => Math.abs(x * 100).toFixed(1) + "%";
 const deadline = (day) => day.slice(0, 4) + " 年 " + Number(day.slice(5, 7)) + " 月 " + Number(day.slice(8)) + " 日";
 
+// 大字写现价和当天涨跌；没取到现价时写研报用的那个价。
+function drawPrice(parent, report, now) {
+  const box = add(parent, "div", "price");
+  add(box, "strong", "", (now || report).price.toLocaleString("zh-CN", { minimumFractionDigits: 2 }));
+  if (!now) return add(box, "span", "", "写稿时的股价，元");
+  const text = (now.change > 0 ? "+" : now.change < 0 ? "−" : "") + (Math.abs(now.change) * 100).toFixed(2) + "%";
+  add(box, "span", now.change > 0 ? "up" : now.change < 0 ? "down" : "", text);
+  add(box, "span", "", "　现价，元");
+}
+
 // 左边一段是买入区，右边一段是卖出区，圆点是现价。
-function drawBar(parent, report, price, label) {
-  const low = Math.min(report.buy, price), high = Math.max(report.sell, price), pad = (high - low) * 0.25;
+function drawBar(parent, report, now) {
+  const { price, buy, sell } = now || report, label = now ? "现价" : "写稿时";
+  const low = Math.min(buy, price), high = Math.max(sell, price), pad = (high - low) * 0.25;
   const at = (x) => ((x - low + pad) / (high - low + 2 * pad)) * 100;
   const bar = add(parent, "div", "bar");
   bar.setAttribute("role", "img");
-  bar.setAttribute("aria-label", `${label} ${yuan(price)}，${yuan(report.buy)}以下可以买，${yuan(report.sell)}以上开始卖`);
-  add(bar, "i", "buy").style.width = at(report.buy) + "%";
-  add(bar, "i", "sell").style.width = 100 - at(report.sell) + "%";
+  bar.setAttribute("aria-label", `${label} ${yuan(price)}，${yuan(buy)}以下可以买，${yuan(sell)}以上开始卖`);
+  add(bar, "i", "buy").style.width = at(buy) + "%";
+  add(bar, "i", "sell").style.width = 100 - at(sell) + "%";
   add(bar, "b").style.left = at(price) + "%";
   const mark = (name, x, text) => {
     const span = add(bar, "span", name, text);
     span.style.left = at(x) + "%";
     span.style.transform = `translateX(-${at(x)}%)`; // 越靠边越往里收，不会超出卡片
   };
-  mark("now", price, `${label} ${yuan(price)}`);
-  mark("buy", report.buy, `${yuan(report.buy)}以下买`);
-  mark("sell", report.sell, `${yuan(report.sell)}以上卖`);
+  mark("now", price, label);
+  mark("buy", buy, `${yuan(buy)}以下买`);
+  mark("sell", sell, `${yuan(sell)}以上卖`);
 }
 
 // 除息后买卖价跟着降，写清降了多少，免得和研报正文对不上。

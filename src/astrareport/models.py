@@ -1,4 +1,4 @@
-"""三家模型各自怎么启动、能碰哪些文件、输出怎么读、现在能不能用。
+"""三家模型各自怎么启动、能碰哪些文件、现在能不能用。
 
 Claude 走 Claude Code，GPT 走 Codex，Gemini 走 Antigravity，用的都是命令行里平时登录的账号和额度。
 写稿的只能改这一家的研报文件夹，审稿的什么都不能改。
@@ -55,7 +55,7 @@ def call(who: str, prompt: str, place: Place, session: str | None = None) -> Cal
                 "--strict-mcp-config", "--tools", tools, "--allowedTools", *allowed, "--disallowedTools", "Read(.env*)"]
         return Call(args + (["--resume", session] if session else []), place.root, prompt)
     if who == "gpt":  # 沙箱只让写启动时所在的文件夹；命令不能联网，查资料用它自带的网页搜索
-        args = [program("codex"), "exec", *(["resume", session] if session else []), "--json", "-m", MODEL[who], "-c", "model_reasoning_effort=high",
+        args = [program("codex"), "exec", *(["resume", session] if session else []), "--json", "-m", MODEL[who], "-c", "model_reasoning_effort=high", "-c", "model_reasoning_summary=detailed",
                 "-c", f"sandbox_mode={'workspace-write' if place.write else 'read-only'}", "-c", "web_search=live", "-"]
         return Call(args, place.folder, prompt)
     others = [x for x in [*place.root.iterdir(), *place.folder.parent.iterdir()] if x not in (place.folder, place.folder.parent)]
@@ -87,70 +87,6 @@ def environment() -> dict[str, str]:
     for name in [k for k in env if k.upper() == "PATH"]:  # 应用商店版的 pwsh 在 Codex 的沙箱里起不来，去掉后它会改用系统自带的
         env[name] = os.pathsep.join(p for p in env[name].split(os.pathsep) if "windowsapps" not in p.lower())
     return env | {"PYTHONUTF8": "1"}
-
-
-def read(raw: bytes) -> dict:
-    """三家的输出格式不同，统一读成：会话编号、最近说的话、眼下在做什么、有没有正常结束、报错、最后一行原文。"""
-    found = {"session": None, "said": "", "now": "", "done": False, "error": "", "tail": ""}
-    step, piece = None, ""
-    for line in raw.decode("utf-8", "replace").splitlines():
-        try:
-            e = json.loads(line)
-        except ValueError:
-            e = None
-        if not isinstance(e, dict):
-            found["tail"] = line.strip() or found["tail"]
-            continue
-        kind, before, act = e.get("type") or e.get("event"), found["said"], ""
-        if kind == "system" and e.get("subtype") == "init":  # 以下三种是 Claude Code
-            found["session"] = e.get("session_id")
-        elif kind == "assistant" and not e.get("parent_tool_use_id"):
-            found["said"] = "\n".join(p["text"] for p in e["message"]["content"] if p.get("type") == "text") or found["said"]
-            act = next((doing(p["name"], p["input"]) for p in e["message"]["content"] if p.get("type") == "tool_use"), "")
-        elif kind == "result" and "is_error" in e:
-            found["done"], found["error"] = not e["is_error"], (e.get("result") or e.get("subtype", "")) if e["is_error"] else ""
-        elif kind == "thread.started":  # 以下五种是 Codex
-            found["session"] = e.get("thread_id")
-        elif kind == "item.completed" and e["item"].get("type") == "agent_message":
-            found["said"] = e["item"].get("text") or found["said"]
-        elif kind == "item.started":
-            act = doing(e["item"].get("type", ""), e["item"])
-        elif kind == "turn.completed":
-            found["done"] = True
-        elif kind in ("error", "turn.failed"):
-            found["error"] = e.get("message") or (e.get("error") or {}).get("message", "")
-        elif kind == "init":  # 以下四种是 Antigravity；一段话分成很多小块发来，按步骤编号拼起来
-            found["session"] = e.get("conversation_id")
-        elif kind == "step_update" and e["step_update"].get("step_type") == "agent_response":
-            if e["step_update"].get("step_index") != step:
-                step, piece = e["step_update"].get("step_index"), ""
-            piece += e["step_update"].get("text_delta", "")
-            found["said"] = piece if piece.strip() else found["said"]
-        elif kind == "step_update" and e["step_update"].get("step_type") == "tool":
-            info = e["step_update"].get("tool_info") or {}
-            act = doing(info.get("name", ""), info.get("parameters") or {})
-        elif kind == "result":
-            result = e.get("result") or {}
-            found["done"] = result.get("status") == "SUCCESS"
-            found["error"] = "" if found["done"] else str(result.get("error") or result.get("status"))
-        if found["said"].strip() and found["said"] != before:
-            act = found["said"].strip().splitlines()[-1]
-        found["now"] = act[:160] or found["now"]
-    found["said"] = found["said"].strip()
-    if found["error"]:
-        found["done"] = False
-    return found
-
-
-def doing(tool: str, given: dict) -> str:
-    """把一次工具调用说成人话。三家的工具名和参数名不同，只认常见的几种，认不出就不说。"""
-    path = given.get("file_path") or given.get("Path") or next((x.get("path") for x in given.get("changes") or []), None)
-    if given.get("query"):
-        return f"在上网查：{given['query']}"
-    if path:
-        return ("在写 " if re.search("write|edit|change", tool, re.I) else "在读 ") + Path(path).name
-    command = given.get("command") or given.get("CommandLine")
-    return ("在生成并检查研报" if "astrareport.report" in command else "在运行命令") if command else ""
 
 
 def reason(who: str, seen: dict) -> str:

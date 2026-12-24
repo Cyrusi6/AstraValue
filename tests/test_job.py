@@ -47,10 +47,14 @@ def run(jobs, mode, action=None, until=("done", "failed", "stopped")):
     (action or (lambda: jobs.start(JIA, "gemini")))()
     for _ in range(200):
         state = jobs.state()
-        if state["status"] in until and (state["note"] or state["status"] != "running"):
+        if state["status"] in until and (said(jobs) or state["status"] != "running"):
             return state
         time.sleep(0.1)
     raise AssertionError(state)
+
+
+def said(jobs):
+    return [x["text"] for x in jobs.feed()["items"] if x["kind"] == "say"]
 
 
 def info(jobs):
@@ -73,12 +77,14 @@ def test_failed_then_another_model_continues(jobs):
 
 def test_crash_shows_last_line_and_keeps_progress(jobs):
     state = run(jobs, "crash")
-    assert (state["status"], state["step"], state["note"]) == ("failed", "写稿", "正在算估值") and "boom" in state["message"]
+    assert (state["status"], state["step"], said(jobs)) == ("failed", "写稿", ["先看\n正在算估值"]) and "boom" in state["message"]
 
 
 def test_one_at_a_time_stop_and_web_restart(jobs):
     state = run(jobs, "slow", until=("running",))
-    assert (state["step"], state["note"]) == ("写稿", "正在算估值")
+    assert (state["step"], state["who"], said(jobs)) == ("写稿", "Gemini", ["先看\n正在算估值"])
+    mark = jobs.feed()["mark"]
+    assert jobs.feed(mark) == {"mark": mark, "items": None}  # 没有新内容就不重发
     with pytest.raises(JobError, match="正在写甲"):
         jobs.start(Company("600002", "乙"), "gpt")
     again = Jobs(jobs.root)  # 网页关掉又打开
@@ -92,7 +98,7 @@ def test_program_working_by_itself_shows_no_model(jobs):
     jobs.start(JIA, "gemini")
     while not jobs.state()["step"]:
         time.sleep(0.1)
-    assert (jobs.state()["who"], jobs.state()["note"]) == ("", "")
+    assert jobs.state()["who"] == "" and jobs.feed()["items"] == [{"kind": "step", "title": "写稿"}]
 
 
 def test_web_check_a_due_item(jobs):
@@ -110,7 +116,7 @@ def test_web_check_a_due_item(jobs):
     assert (started["kind"], started["steps"], started["status"]) == ("check", ["取数", "核对"], "running")
     assert (info(jobs)["what"], info(jobs)["report"], info(jobs)["key"]) == ("看年报", "2026-01-02", "2026-04-30")
     assert "买入价 66.5 元，卖出价 96.5 元，写稿后的除息已经减掉" in info(jobs)["prices"]
-    assert "正在核对甲" in ask("buy").json()["detail"]
+    assert web.get("/api/job/feed").json()["mark"] and "正在核对甲" in ask("buy").json()["detail"]
     web.post("/api/job/stop")
     assert ask("buy").json()["status"] == "running" and "跌到了买入价 66.5 元" in info(jobs)["what"]
 

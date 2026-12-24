@@ -8,11 +8,12 @@ import json
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 from . import models
 from .company import Company
-from .steps import CHECK_STEPS, STEPS, events, lock, note
+from .steps import CHECK_STEPS, STEPS, events, lock, note, timeline
 
 
 class JobError(RuntimeError):
@@ -60,12 +61,11 @@ class Jobs:
         if not info:
             return None
         running = self._running()  # 先看程序在不在，再读记录，才不会漏掉最后几行
-        raw = self.log_path.read_bytes()
-        marks = events(raw)
+        marks = events(self.log_path.read_bytes())
         asked = next((e for e in reversed(marks) if e["kind"] in ("ask", "step")), {"kind": ""})  # 这一步还没请模型，就是程序自己在做
         out = {k: info[k] for k in ("kind", "code", "name", "started", "writer")} | {
             "step": self._step(marks), "steps": CHECK_STEPS if info["kind"] == "check" else STEPS, "message": ""}
-        out["who"], out["note"] = (models.NAMES[asked["who"]], models.read(raw[asked["at"]:])["now"]) if asked["kind"] == "ask" else ("", "")
+        out["who"] = models.NAMES[asked["who"]] if asked["kind"] == "ask" else ""
         if running:
             return out | {"status": "running"}
         last = marks[-1] if marks else {"kind": ""}
@@ -76,6 +76,12 @@ class Jobs:
         errors = (self.desk / "报错.txt").read_text("utf-8", "replace").split("\n") if (self.desk / "报错.txt").exists() else []
         tail = next((x.strip() for x in reversed(errors) if x.strip()), "")
         return out | {"status": "failed", "message": "程序中途退出了。" + (f"最后一行报错：{tail[:300]}" if tail else "")}
+
+    def feed(self, seen: str = "") -> dict:
+        """模型做事的全过程。seen 是网页手上那份的标记，没变化就不重发。"""
+        items = timeline(self.log_path.read_bytes()) if self.info_path.exists() else []
+        mark = str(zlib.crc32(json.dumps(items).encode()))
+        return {"mark": mark, "items": None if mark == seen else items}
 
     def _must_be_idle(self) -> None:
         if self._running():

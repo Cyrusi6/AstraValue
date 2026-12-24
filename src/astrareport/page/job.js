@@ -21,7 +21,6 @@ function drawWriters() {
     add(label, "b", "", name);
     add(label, "span", "soft", "正在查能不能用");
   }
-  add(writersBox, "p", "soft", "写完自动换一家能用的来审。中途没写成，可以在这里换一家再点“接着写”。");
 }
 
 async function refreshWriters() {
@@ -104,18 +103,13 @@ function drawJob(job) {
     const li = add(steps, "li", job.status === "done" || i < at ? "past" : i === at ? "now" : "", name);
     if (i === at && job.status !== "done") li.setAttribute("aria-current", "step");
   });
-  if (job.status === "running") {
-    const line = add(box, "p", "soft doing");
-    if (job.who) logo(line, Object.keys(WRITERS).find((id) => job.who.includes(WRITERS[id])));
-    const idle = job.who ? "刚开始，还没有消息" : job.step === "取数" ? "正在取数据" : "程序正在处理这一步";
-    add(line, "span", "", (job.who ? job.who + "：" : "") + (job.note || idle));
-  }
   if (job.message) add(box, "p", "message", job.message);
+  putFeed(box, job);
 
-  const addAction = (label, action) => (add(box, "button", "button", label).onclick = () => act(action));
+  const row = add(box, "div", "row"), addAction = (label, action) => (add(row, "button", "button", label).onclick = () => act(action));
   if (job.status === "running") addAction("停掉", "stop");
   if (job.status === "failed" || job.status === "stopped") addAction(job.kind === "check" ? "接着核对" : "接着写", "resume");
-  if (job.status === "done") add(box, "a", "button", "看研报").href = "/read/" + job.code;
+  if (job.status === "done") add(row, "a", "button", "看研报").href = "/read/" + job.code;
   if (job.status !== "running") addAction("收起", "clear");
 }
 

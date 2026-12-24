@@ -15,7 +15,7 @@ from pathlib import Path
 
 import fitz
 
-from . import models, shelf
+from . import feed, models, shelf
 from .models import ModelError, Place
 from .pack import build_pack
 from .report import make
@@ -23,6 +23,7 @@ from .report import make
 STEPS = ["取数", "写稿", "审稿", "修改", "复核", "定稿"]
 CHECK_STEPS = ["取数", "核对"]
 RULES = """你在后台运行，没有人能回答问题，也没有人能批准权限。你只做这一步，别的步骤由程序和别的模型做：不要自己去取数、请人审稿、出 PDF 或提交 Git。
+你做事的过程会实时显示给用户看。每做一小段，先用一两句简体中文说清刚才发现了什么、接着要看什么，再继续；思考也用简体中文。
 项目根目录是 {root}，下面的路径都从那里算起，读文件用完整路径。被拒绝的操作不要重试。"""
 WRITE_RULES = """能改的只有 output/{folder}/ 里的文件。不写临时脚本；要算的数都写进 假设.toml 由程序算。
 生成并检查只用这一条命令，不加管道和重定向：
@@ -113,7 +114,7 @@ class Work:
             start = log.tell()
             subprocess.run(call.args, cwd=call.cwd, env=models.environment(), stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW,
                            **({"input": call.prompt.encode("utf-8")} if call.prompt is not None else {"stdin": subprocess.DEVNULL}))
-        seen = models.read(self.log()[start:])
+        seen = feed.read(self.log()[start:])
         if not seen["done"]:
             raise ModelError(models.reason(who, seen))
         return seen["said"]
@@ -186,11 +187,23 @@ def events(raw: bytes) -> list[dict]:
     return found
 
 
+def timeline(raw: bytes) -> list[dict]:
+    """整个过程，给网页看：到了哪一步、换谁来做，以及他想了什么、说了什么、用了什么工具。"""
+    found, marks = [], events(raw)
+    for mark, after in zip(marks, [*marks[1:], {"at": len(raw)}]):
+        if mark["kind"] == "step":
+            found.append({"kind": "step", "title": mark["step"]})
+        elif mark["kind"] == "ask":
+            found.append({"kind": "who", "title": models.NAMES[mark["who"]]})
+            found += feed.read(raw[mark["at"]:after["at"]], feed.agy_thoughts)["items"]
+    return found
+
+
 def sessions(raw: bytes) -> dict[tuple[str, bool], str]:
     """每家最近一次的会话编号，写稿和审稿分开算。"""
     found, marks = {}, events(raw)
     for mark, after in zip(marks, [*marks[1:], {"at": len(raw)}]):
-        if mark["kind"] == "ask" and (session := models.read(raw[mark["at"]:after["at"]])["session"]):
+        if mark["kind"] == "ask" and (session := feed.read(raw[mark["at"]:after["at"]])["session"]):
             found[mark["who"], mark["write"]] = session
     return found
 

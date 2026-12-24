@@ -4,7 +4,8 @@ import json
 import pytest
 
 from astrareport import models
-from astrareport.models import Place, call, environment, quota, read, reason, reviewer
+from astrareport.feed import read
+from astrareport.models import Place, call, environment, quota, reason, reviewer
 
 
 @pytest.fixture
@@ -47,7 +48,7 @@ def lines(*items):
 def test_read_claude():
     say = lambda text, parent=None: {"type": "assistant", "parent_tool_use_id": parent, "message": {"content": [{"type": "text", "text": text}]}}
     raw = lines({"type": "system", "subtype": "init", "session_id": "a"}, say("好了"), say("别人说的", "t"), {"type": "result", "is_error": False, "result": "好了"})
-    assert read(raw) == {"session": "a", "said": "好了", "now": "好了", "done": True, "error": "", "tail": ""}
+    assert read(raw) == {"session": "a", "said": "好了", "done": True, "error": "", "tail": "", "items": [{"kind": "say", "text": "好了"}]}
     bad = read(lines({"type": "result", "is_error": True, "result": "Failed to authenticate"}))
     assert not bad["done"] and "claude auth login" in reason("claude", bad)
 
@@ -67,17 +68,6 @@ def test_read_antigravity():
     assert (read(raw)["session"], read(raw)["said"], read(raw)["done"]) == ("c", "写完了", True)
     bad = read(lines({"event": "result", "result": {"status": "ERROR", "error": "RESOURCE_EXHAUSTED"}}))
     assert not bad["done"] and "Gemini 的额度用完了" in reason("gemini", bad)
-
-
-def test_now_shows_what_it_is_doing():
-    tool = lambda name, **given: {"type": "assistant", "message": {"content": [{"type": "text", "text": "看资料\n再算"}, {"type": "tool_use", "name": name, "input": given}]}}
-    assert read(lines(tool("Read", file_path="D:/x/年报.txt")))["now"] == "再算"  # 有话就用它的话
-    assert read(lines(tool("Read", file_path="D:/x/a"), tool("Edit", file_path="D:/x/研报.md")))["now"] == "在写 研报.md"
-    codex = lambda **item: read(lines({"type": "item.started", "item": item}))["now"]
-    assert codex(type="web_search", query="电价") == "在上网查：电价" and codex(type="file_change", changes=[{"path": "D:\\x\\假设.toml"}]) == "在写 假设.toml"
-    assert codex(type="command_execution", command="python -m astrareport.report x") == "在生成并检查研报" and codex(type="reasoning") == ""
-    agy = {"event": "step_update", "step_update": {"step_type": "tool", "tool_info": {"name": "read_file", "parameters": {"Path": "D:/x/中报.txt"}}}}
-    assert read(lines(agy))["now"] == "在读 中报.txt"
 
 
 def test_read_stops_without_result():

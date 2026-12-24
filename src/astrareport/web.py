@@ -129,6 +129,10 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
     def job():
         return jobs.state()
 
+    @app.get("/api/job/feed")
+    def feed(seen: str = ""):
+        return jobs.feed(seen)
+
     @app.post("/api/job", dependencies=[Depends(own_page)])
     def write(company: str = Body(min_length=1), writer: Writer = Body(), rewrite: bool = Body(False)):
         """先确认是哪家公司，再在后台开始写。已经有研报的，要用户再确认一次。"""
