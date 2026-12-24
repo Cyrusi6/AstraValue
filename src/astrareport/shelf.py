@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import tomllib
 from datetime import date
@@ -69,6 +70,13 @@ def record(folder: Path, report_date: str, key: str, **entry) -> None:
 def is_draft(root: Path, folder: Path) -> bool:
     """审完定稿的研报都提交过；有没提交的改动，就是还在写或还在审。"""
     return bool(_git(root, "status", "--porcelain", "--", *(str(folder / name) for name in SOURCES)).strip())
+
+
+def author(root: Path, folder: Path) -> str:
+    """现在这份正文是哪家写的，从最近一次改正文的提交说明里认，认不出来返回空的。"""
+    said = _git(root, "log", "-1", "--format=%b", "--", str(folder / "研报.md"))
+    found = re.search(r"(Claude|GPT|Gemini) [写改]稿", said) or re.search(r"Co-Authored-By: (Claude|GPT|Gemini)", said)
+    return found[1] if found else ""
 
 
 def history(root: Path, folder: Path) -> list[dict]:

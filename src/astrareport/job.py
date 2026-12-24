@@ -1,19 +1,23 @@
-"""后台任务的开关：写研报或核对一件事，开始、停掉、接着做、现在到哪了。一次只做一件，真正干活的是 steps.py。
+"""后台任务的开关：写研报、重审或核对一件事，开始、停掉、接着做、现在到哪了。一次只做一件，真正干活的是 steps.py。
 
 steps.py 是单独的程序，进度都写进 data/_任务/记录.jsonl，所以关掉网页再打开，进度还在。
 """
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import time
 import zlib
 from pathlib import Path
 
-from . import models
+from . import models, shelf
 from .company import Company
-from .steps import CHECK_STEPS, STEPS, events, lock, note, timeline
+from .report import make
+from .steps import KINDS, events, lock, note, timeline
+
+DOING = {"write": "写", "review": "重审", "check": "核对"}
 
 
 class JobError(RuntimeError):
@@ -24,11 +28,42 @@ class Jobs:
     def __init__(self, root: Path, command: list[str] | None = None):
         self.root, self.desk = root, root / "data" / "_任务"
         self.command = command or [sys.executable, "-m", "astrareport.steps"]
-        self.info_path, self.log_path = self.desk / "状态.json", self.desk / "记录.jsonl"
+        self.info_path, self.log_path, self.kept = self.desk / "状态.json", self.desk / "记录.jsonl", self.desk / "旧稿"
         self.process: subprocess.Popen | None = None
 
     def start(self, company: Company, writer: str) -> None:
         self._begin(kind="write", code=company.code, name=company.name, folder=f"{company.code}-{company.name.replace('*', '')}", writer=writer)
+
+    def review(self, report: dict, writer: str) -> None:
+        """重审一份写好的研报：从审稿开始，不取新资料。writer 来改稿，审稿的另找一家。旧稿先留一份，没做完可以退回去。"""
+        folder, pack = self.root / "output" / report["folder"], self.root / "data" / report["folder"] / "pack.json"
+        if not pack.exists() or json.loads(pack.read_text("utf-8"))["quote"]["date"] != report["date"]:
+            raise JobError("写稿时的资料已经不在或者换过了，数字会对不上，没法重审，只能重写。")
+        if missing := [name for name in shelf.SOURCES if not (folder / name).exists()]:
+            raise JobError(f"这份研报缺 {'、'.join(missing)}，没法重审，只能重写。")
+        self._must_be_idle()
+        self.kept.mkdir(parents=True, exist_ok=True)
+        for name in shelf.SOURCES:
+            shutil.copyfile(folder / name, self.kept / name)
+        self._begin(kind="review", code=report["code"], name=report["name"], folder=report["folder"], writer=writer, date=report["date"])
+
+    def restore(self) -> None:
+        """重审没做完，又不想接着做：把旧稿放回去，网页和 PDF 重新出一遍。"""
+        self._must_be_idle()
+        info = self._info()
+        if not info or info["kind"] != "review":
+            raise JobError("没有可以退回的旧稿")
+        folder = self.root / "output" / info["folder"]
+        same = all((folder / name).exists() and (folder / name).read_bytes() == (self.kept / name).read_bytes() for name in shelf.SOURCES)
+        for name in shelf.SOURCES:
+            shutil.copyfile(self.kept / name, folder / name)
+        try:
+            problems = [] if same and (folder / "摘要.json").exists() else make(folder, self.root / "data")[1]  # 还没改过就不用重出
+        except (ValueError, LookupError, TypeError, OSError, RuntimeError) as exc:
+            problems = [str(exc)]
+        if problems:
+            raise JobError("旧稿的正文和假设放回去了，但网页和 PDF 没出成：" + "；".join(problems)[:300])
+        self.clear()
 
     def check(self, report: dict, key: str, what: str, prices: str, writer: str) -> None:
         """核对一件到期的事。key 是要看的日期，或者 buy、sell；what 和 prices 是给模型看的说明。"""
@@ -41,7 +76,7 @@ class Jobs:
         info = self._info()
         if not info:
             raise JobError("没有可以接着做的事")
-        self._launch(info | {"writer": writer, "step": self._step(self._events()) or STEPS[0], "again": True})
+        self._launch(info | {"writer": writer, "step": self._step(self._events()) or KINDS[info["kind"]][0], "again": True})
 
     def stop(self) -> None:
         info = self._info()
@@ -56,7 +91,7 @@ class Jobs:
         self.info_path.unlink(missing_ok=True)
 
     def state(self) -> dict | None:
-        """给网页看的现状。kind：write 写研报，check 核对；status：running 正在做，done 做完，stopped 用户停的，failed 没做成。"""
+        """给网页看的现状。kind：write 写研报，review 重审，check 核对；status：running 正在做，done 做完，stopped 用户停的，failed 没做成。"""
         info = self._info()
         if not info:
             return None
@@ -64,7 +99,7 @@ class Jobs:
         marks = events(self.log_path.read_bytes())
         asked = next((e for e in reversed(marks) if e["kind"] in ("ask", "step")), {"kind": ""})  # 这一步还没请模型，就是程序自己在做
         out = {k: info[k] for k in ("kind", "code", "name", "started", "writer")} | {
-            "step": self._step(marks), "steps": CHECK_STEPS if info["kind"] == "check" else STEPS, "message": ""}
+            "step": self._step(marks), "steps": KINDS[info["kind"]], "message": ""}
         out["who"] = models.NAMES[asked["who"]] if asked["kind"] == "ask" else ""
         if running:
             return out | {"status": "running"}
@@ -86,13 +121,13 @@ class Jobs:
     def _must_be_idle(self) -> None:
         if self._running():
             info = self._info()
-            raise JobError(f"正在{'核对' if info['kind'] == 'check' else '写'}{info['name']}，一次只做一件。等它做完，或者先停掉。")
+            raise JobError(f"正在{DOING[info['kind']]}{info['name']}，一次只做一件。等它做完，或者先停掉。")
 
     def _begin(self, **info) -> None:
         self._must_be_idle()
         self.desk.mkdir(parents=True, exist_ok=True)
         self.log_path.write_bytes(b"")
-        self._launch(info | {"started": time.time(), "step": STEPS[0], "again": False})
+        self._launch(info | {"started": time.time(), "step": KINDS[info["kind"]][0], "again": False})
 
     def _launch(self, info: dict) -> None:
         self._save(info)

@@ -1,4 +1,4 @@
-"""写一份研报、或者核对一件到期的事的完整过程：python -m astrareport.steps，由 job.py 在后台启动。
+"""写一份研报、重审一份、或者核对一件到期的事的完整过程：python -m astrareport.steps，由 job.py 在后台启动。
 
 顺序和 prompts/流程.md 一样。独立判断、写稿、审稿、修改、复核交给模型，取数、检查、出成品、提交由程序做。
 走到哪、谁在做、结果如何，都一行行写进 data/_任务/记录.jsonl，模型的原始输出也在里面。
@@ -23,7 +23,7 @@ from .pack import build_pack
 from .report import make
 
 STEPS = ["取数", "独立判断", "写稿", "审稿", "修改", "复核", "定稿"]
-CHECK_STEPS = ["取数", "核对"]
+KINDS = {"write": STEPS, "review": STEPS[STEPS.index("审稿"):], "check": ["取数", "核对"]}  # 三种任务各走哪几步
 RULES = """你在后台运行，没有人能回答问题，也没有人能批准权限。你只做这一步，别的步骤由程序和别的模型做：不要自己去取数、请人审稿、出 PDF 或提交 Git。
 你做事的过程会实时显示给用户看。每做一小段，先用一两句简体中文说清刚才发现了什么、接着要看什么，再继续；思考也用简体中文。
 项目根目录是 {root}，下面的路径都从那里算起，读文件用完整路径。被拒绝的操作不要重试。"""
@@ -40,6 +40,10 @@ REVIEW = """你没有参与写稿。按 prompts/审稿.md 完整审一遍 output
 动笔前单独做的判断在 output/{folder}/独立判断.toml，和这份研报的差别是（左边研报，右边独立判断）：
 {compare}
 最后一条消息就是完整的审稿意见。"""
+REVIEW_AGAIN = """这份研报早就定稿了，这次是重审。资料和股价以 {date} 为准，不因为它旧就算错。之后出的新消息单独列在最后；大到会改变结论的，写明“建议重写”。"""
+TAKE_OVER = """你接手的是一份以前写好的研报，要按这次的审稿意见改。先读 prompts/写研报.md 和 output/{folder}/ 里的 研报.md、假设.toml，再动手。
+资料和股价仍以 {date} 为准，不换成新的。意见没提到的地方，不影响结论就不要动。
+【交付】先用一句话说评级和买卖价变了没有、为什么；审稿意见里有“建议重写”的，也要告诉用户。"""
 FIX = """按 prompts/流程.md 的“修改”这一步，处理 data/_任务/审稿意见.md 里的意见，改到上面那条命令没有“要改”。
 动笔前另有一家单独做过判断，在 output/{folder}/独立判断.toml，不要改它。和你的差别是（左边研报，右边独立判断）：
 {compare}
@@ -70,12 +74,13 @@ class Work:
 
     def run(self) -> str:
         """从 info["step"] 那一步开始往下走，返回给用户看的交付说明。"""
-        writer, begin = self.info["writer"], STEPS.index(self.info["step"])
+        writer, steps, review = self.info["writer"], KINDS[self.info["kind"]], self.info["kind"] == "review"
+        begin, author = steps.index(self.info["step"]), shelf.author(self.root, self.folder) if review else ""
         old = self.folder.exists() and any(self.folder.iterdir())
         self.folder.mkdir(parents=True, exist_ok=True)
-        for step in STEPS[begin:]:
+        for step in steps[begin:]:
             note(self.desk, kind="step", step=step)
-            again = AGAIN if step == STEPS[begin] and self.info["again"] else ""
+            again = AGAIN if step == steps[begin] and self.info["again"] else ""
             if step == "取数":
                 build_pack(self.info["code"], self.root / "data")
             elif step == "独立判断":
@@ -84,14 +89,17 @@ class Work:
                 self.ask(writer, True, WRITE, again or (OLD_DRAFT if old else ""), hide=self.second.parent)  # 定稿前不让它看到独立判断
                 self.pass_check(writer, hide=self.second.parent)
             elif step == "审稿":
-                reviewer = models.reviewer(writer, models.status(), self.last_reviewer())  # 先找做独立判断的那家
-                self.save("审稿意见.md", self.ask(reviewer, False, REVIEW, compare=self.compare()))
+                if review:
+                    self.second.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(self.folder / steady.SECOND, self.second)  # 独立判断沿用原来那份
+                reviewer = models.reviewer(writer, models.status(), self.last_reviewer(), author)  # 先找做独立判断的那家
+                self.save("审稿意见.md", self.ask(reviewer, False, REVIEW, REVIEW_AGAIN if review else "", compare=self.compare()))
             elif step == "修改":
-                self.save("修改说明.md", self.ask(writer, True, FIX, again, DELIVER, compare=self.compare()))
+                self.save("修改说明.md", self.ask(writer, True, TAKE_OVER if review else "", FIX, again, DELIVER, compare=self.compare()))
                 self.pass_check(writer)
             elif step == "复核":
                 self.publish()
-                reply = self.ask(models.reviewer(writer, models.status(), self.last_reviewer()), False, RECHECK)
+                reply = self.ask(models.reviewer(writer, models.status(), self.last_reviewer(), author), False, RECHECK)
                 left, dissent = verdict(reply)
                 if left:
                     self.save("修改说明.md", self.ask(writer, True, LAST, DELIVER, left=left))
@@ -103,8 +111,8 @@ class Work:
         said = (self.desk / "修改说明.md").read_text("utf-8").split("【交付】")[-1].strip()
         dissent = (self.desk / "分歧.md").read_text("utf-8")
         who = self.last_reviewer()
-        by = models.NAMES[who] + ("（另开一份，因为当时别家都用不了）" if who == writer else "")
-        return f"{said}\n\n{models.NAMES[writer]} 写稿，{by} 审稿。" + (f"审稿方仍有不同看法：{dissent}" if dissent else "双方对评级没有分歧。")
+        why = ("（另开一份，因为当时别家都用不了）" if who == writer else f"（原稿也是 {author} 写的，因为当时别家都用不了）" if author and author in models.NAMES[who] else "")
+        return f"{said}\n\n{models.NAMES[writer]} {'改稿' if review else '写稿'}，{models.NAMES[who]} 审稿{why}。" + (f"审稿方仍有不同看法：{dissent}" if dissent else "双方对评级没有分歧。")
 
     def judge(self, who: str) -> None:
         """动笔前请审稿的那家单独判断一次。程序算得出来才算数，算不出就让它改，最多改两次。"""
@@ -193,8 +201,9 @@ class Work:
         files = [str(self.folder / name) for name in shelf.SOURCES]
         self.git("add", "--", *files)
         if self.git("status", "--porcelain", "--", *files).strip():
-            by = f"{models.NAMES[self.info['writer']]} 写稿，{models.NAMES[self.last_reviewer()]} 审稿"
-            self.git("commit", "-m", f"{self.info['name']}研报：{rating}", "-m", by, "--", *files)
+            what, did = ("研报重审", "改稿") if self.info["kind"] == "review" else ("研报", "写稿")
+            by = f"{models.NAMES[self.info['writer']]} {did}，{models.NAMES[self.last_reviewer()]} 审稿"
+            self.git("commit", "-m", f"{self.info['name']}{what}：{rating}", "-m", by, "--", *files)
 
     def git(self, *args: str) -> str:
         done = subprocess.run(["git", *args], cwd=self.root, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -202,8 +211,8 @@ class Work:
             raise ModelError("研报写好了，但没能存进 Git：" + done.stderr.decode("utf-8", "replace").strip()[-300:])
         return done.stdout.decode("utf-8", "replace")
 
-    def last_reviewer(self) -> str:
-        return next(e["who"] for e in reversed(events(self.log())) if e["kind"] == "ask" and not e["write"])
+    def last_reviewer(self) -> str | None:
+        return next((e["who"] for e in reversed(events(self.log())) if e["kind"] == "ask" and not e["write"]), None)
 
     def save(self, name: str, text: str) -> None:
         (self.desk / name).write_text(text, "utf-8")

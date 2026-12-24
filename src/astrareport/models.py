@@ -95,9 +95,9 @@ def reason(who: str, seen: dict) -> str:
     """把没做完的原因说成人话；认不出来的，原话照给。"""
     said = seen["error"] or seen["tail"]
     if re.search(r"authenticat|auth login|/login|not logged in|sign in|\b401\b", said, re.I):
-        return f"{NAMES[who]} 没有登录，或者登录过期了。在终端运行 {LOGIN[who]}，或者换一家，再点“接着写”。"
+        return f"{NAMES[who]} 没有登录，或者登录过期了。在终端运行 {LOGIN[who]}，或者换一家，再点“接着做”。"
     if re.search(r"usage limit|quota|rate limit|resource.?exhausted|\b429\b", said, re.I):
-        return f"{NAMES[who]} 的额度用完了。换一家，或者等恢复后再点“接着写”。原话：{said[:300]}"
+        return f"{NAMES[who]} 的额度用完了。换一家，或者等恢复后再点“接着做”。原话：{said[:300]}"
     return f"{NAMES[who]} 中途停下了" + (f"，原话：{said[:500]}" if said else "，没有说明原因。")
 
 
@@ -118,13 +118,17 @@ def status() -> list[dict]:
         return sum(pool.map(one, [["claude"], ["gpt"], ["gemini", "agy-claude"]], [check_claude, check_gpt, check_agy]), [])
 
 
-def reviewer(writer: str, found: list[dict], last: str | None = None) -> str:
-    """挑审稿的：换一家能用的，复核时先找原来那家 last。别家都用不了，就让写稿那家另开一份，不带写稿时的记忆。"""
+def reviewer(writer: str, found: list[dict], last: str | None = None, author: str = "") -> str:
+    """挑审稿的：换一家能用的，复核时先找原来那家 last。别家都用不了，就让写稿那家另开一份，不带写稿时的记忆。
+
+    重审时 author 是原稿的作者（Claude、GPT 或 Gemini），尽量也不找它。
+    """
     ready = {x["id"]: x["ready"] for x in found}
     others = [x for x in REVIEWERS if x != writer and not (writer == "claude" and x == "agy-claude")]  # 都是 Claude，不算换一家
     if last in others and ready.get(last) is not False:
         return last
-    return next((x for want in (True, None) for x in others if ready.get(x) is want), writer)
+    fresh = [x for x in others if not author or author not in NAMES[x]]
+    return next((x for want in (True, None) for pool in (fresh, others) for x in pool if ready.get(x) is want), writer)
 
 
 def check_claude() -> list[tuple[bool, str]]:

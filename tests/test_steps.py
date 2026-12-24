@@ -68,12 +68,12 @@ def work(tmp_path, monkeypatch):
     monkeypatch.setattr(models, "status", lambda: [{"id": x, "ready": True} for x in models.REVIEWERS])
     monkeypatch.setattr(models, "call", lambda who, prompt, place, session=None: go.places.append(place) or Call([sys.executable, "-X", "utf8", "fake.py", who, str(place.write), session or ""], place.root, prompt))
 
-    def go(step="取数", writer="gemini", again=False, **rules):
+    def go(step="取数", writer="gemini", again=False, more=None, **rules):
         (tmp_path / "rules.json").write_text(json.dumps(rules), "utf-8")
         if not again:
             (tmp_path / "data/_任务/记录.jsonl").write_bytes(b"")
             (tmp_path / "asked.jsonl").write_text("", "utf-8")
-        return Work(tmp_path, {"code": "600001", "name": "甲", "folder": "600001-甲", "writer": writer, "step": step, "again": again}).run()
+        return Work(tmp_path, {"code": "600001", "name": "甲", "folder": "600001-甲", "writer": writer, "step": step, "again": again, "kind": "write"} | (more or {})).run()
     go.root, go.places = tmp_path, []
     go.asked = lambda: [json.loads(x) for x in (tmp_path / "asked.jsonl").read_text("utf-8").splitlines()]
     go.log = lambda: (tmp_path / "data/_任务/记录.jsonl").read_bytes()
@@ -109,6 +109,33 @@ def test_independent_view_that_cannot_be_computed_goes_back(work):
     assert "low 算不出来" in work.asked()[1]["prompt"] and [x["who"] for x in work.asked()[:4]] == ["claude"] * 3 + ["gemini"]
     with pytest.raises(ModelError, match="独立判断没做成.*low 算不出来"):
         work(bad_judge=3)
+
+
+REVIEW = {"kind": "review", "date": "2026-01-02"}
+
+
+def test_review_again_starts_from_the_review(work, monkeypatch):
+    work()
+    (work.root / "data/_审稿/600001-甲.toml").write_text("别的", "utf-8")  # 以研报文件夹里存过的那份独立判断为准
+    fetched = []
+    monkeypatch.setattr(steps, "build_pack", lambda code, data: fetched.append(code))
+    message = work("审稿", "gpt", more=REVIEW)
+    assert [(x["who"], x["write"], x["session"]) for x in work.asked()] == [("claude", False, ""), ("gpt", True, ""), ("claude", False, "claude-False")]
+    assert [e["step"] for e in events(work.log()) if e["kind"] == "step"] == ["审稿", "修改", "复核", "定稿"] and not fetched
+    review, fix, _ = (x["prompt"] for x in work.asked())
+    assert "这次是重审" in review and "资料和股价以 2026-01-02 为准" in review and "你接手的是" in fix and "{" not in review + fix
+    assert message == "中性，拿着\n\nGPT 改稿，Claude 审稿。双方对评级没有分歧。"
+    assert work.commits().splitlines()[0] == "甲研报重审：中性（2026-01-02 股价）|GPT 改稿，Claude 审稿"
+    assert (work.root / "output/600001-甲/独立判断.toml").read_text("utf-8").strip() == "好"
+
+
+def test_review_again_avoids_the_author(work, monkeypatch):
+    work("取数", "claude")  # 原稿 Claude 写
+    monkeypatch.setattr(models, "status", lambda: [{"id": x, "ready": x == "agy-claude"} for x in models.REVIEWERS])
+    assert "Antigravity 里的 Claude 审稿（原稿也是 Claude 写的，因为当时别家都用不了）。" in work("审稿", "gemini", more=REVIEW)
+    monkeypatch.setattr(models, "status", lambda: [{"id": x, "ready": True} for x in models.REVIEWERS])
+    work("审稿", "claude", more=REVIEW)  # 上一次是 Gemini 改的，这次就不找它审
+    assert work.asked()[0]["who"] == "gpt"
 
 
 def test_rewrite_ignores_old_draft(work):

@@ -1,8 +1,8 @@
-// 首页上半部分：输入公司名、选谁来写、发起研报，显示正在写的那一份走到哪了。
+// 首页上半部分：输入公司名、选谁来写、发起研报或重审，显示正在做的那一份走到哪了。
 
 const ask = document.getElementById("ask"), company = document.getElementById("company"), button = ask.querySelector("button");
 const replyBox = document.getElementById("reply"), jobBox = document.getElementById("job");
-const STATUS = { write: { running: "正在写", done: "写完了", stopped: "已停", failed: "没写成" }, check: { running: "正在核对", done: "核对完了", stopped: "已停", failed: "没核对成" } };
+const STATUS = { write: { running: "正在写", done: "写完了", stopped: "已停", failed: "没写成" }, review: { running: "正在重审", done: "审完了", stopped: "已停", failed: "没审成" }, check: { running: "正在核对", done: "核对完了", stopped: "已停", failed: "没核对成" } };
 const WRITERS = { claude: "Claude", gpt: "GPT", gemini: "Gemini" };
 const writersBox = document.getElementById("writers");
 let shown = "", asked = false; // asked：三家能不能用已经问过了
@@ -76,11 +76,27 @@ async function begin(name, rewrite) {
   }
 }
 
+// 重审一份写好的研报：选中的那家改稿，另一家审。先说清会怎么做，点了确定才开始。
+async function review(code, sure, writer = picked()) {
+  scrollTo({ top: 0, behavior: "smooth" });
+  if (noOneUsable()) return;
+  try {
+    const reply = await post(`/api/reports/${code}/review`, { writer, sure });
+    if (reply.confirm) return say(reply.confirm, "开始重审", () => review(code, true, writer));
+    drawJob(reply);
+    say("");
+  } catch (error) {
+    say(error.message);
+  }
+}
+
 async function act(action) {
   if (action === "resume" && noOneUsable()) return;
+  if (action === "restore") say("正在退回旧稿，重新出网页和 PDF。");
   try {
     drawJob(await post("/api/job/" + action, action === "resume" ? { writer: picked() } : {}));
     say("");
+    if (action === "restore") refresh();
   } catch (error) {
     say(error.message);
   }
@@ -108,9 +124,11 @@ function drawJob(job) {
 
   const row = add(box, "div", "row"), addAction = (label, action) => (add(row, "button", "button", label).onclick = () => act(action));
   if (job.status === "running") addAction("停掉", "stop");
-  if (job.status === "failed" || job.status === "stopped") addAction(job.kind === "check" ? "接着核对" : "接着写", "resume");
+  const cut = job.status === "failed" || job.status === "stopped";
+  if (cut) addAction("接着做", "resume");
   if (job.status === "done") add(row, "a", "button", "看研报").href = "/read/" + job.code;
-  if (job.status !== "running") addAction("收起", "clear");
+  if (cut && job.kind === "review") addAction("不审了，退回旧稿", "restore");
+  else if (job.status !== "running") addAction("收起", "clear");
 }
 
 async function refreshJob() {

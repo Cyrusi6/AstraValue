@@ -95,6 +95,8 @@ def test_reviewer_is_another_model():
     assert reviewer("gemini", state(gemini=True, agy_claude=True)) == "agy-claude"
     assert reviewer("claude", state(claude=True, agy_claude=True, gemini=True)) == "gemini"
     assert reviewer("gpt", state(claude=None, gemini=True)) == "gemini" and reviewer("gpt", state(gpt=True)) == "gpt"
+    assert reviewer("gemini", state(claude=True, gpt=True), author="Claude") == "gpt"  # 重审时尽量不找原稿的作者
+    assert reviewer("gemini", state(gpt=None, agy_claude=True), author="Claude") == "agy-claude"
     assert reviewer("gemini", state(claude=True, gpt=True), "gpt") == "gpt" and reviewer("gemini", state(claude=True), "gpt") == "claude"
 
 

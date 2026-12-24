@@ -9,11 +9,11 @@
   <form id="ask" class="ask">
     <input id="company" aria-label="公司名或代码" placeholder="输入公司名或六位代码" autocomplete="off">
     <div class="foot">
-      <fieldset id="writers"><legend class="hide">谁来写、谁来核对</legend></fieldset>
+      <fieldset id="writers"><legend class="hide">谁来写、改稿或核对</legend></fieldset>
       <button class="button main">写研报</button>
     </div>
   </form>
-  <p class="hint soft">选谁来写、谁来核对。写完自动换一家能用的来审；中途没写成，换一家再点“接着写”。</p>
+  <p class="hint soft">选谁来写、改稿或核对。审稿自动换一家能用的；中途没做成，换一家再点“接着做”。</p>
   <div id="reply" aria-live="polite"></div>
   <div id="job"></div>
   <p id="count" class="count" aria-live="polite" hidden></p>
@@ -49,7 +49,9 @@ function card(report, now) {
   if (other) add(notes, "p", other.rating === report.rating ? "" : "differ", `独立判断${other.rating === report.rating ? "也是" : "不同，是"}${other.rating}：今天大概值 ${other.worth}，至少该赚 ${other.hurdle}`);
   if (report.next) add(notes, "p", "", `下一次要看：${deadline(report.next.date)}前，${report.next.what}`);
   add(notes, "p", "", `上面三个数按 ${deadline(report.date)}的 ${yuan(report.price)}算`);
-  add(foot, "a", "button", "看研报").href = "/read/" + report.code;
+  const row = add(foot, "div", "row");
+  add(row, "button", "button", "重审").onclick = () => review(report.code, false);
+  add(row, "a", "button", "看研报").href = "/read/" + report.code;
 }
 
 // 到价的排最前，然后是有事到了日子的，其余按离买卖价位的远近排。

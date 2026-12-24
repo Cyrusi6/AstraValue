@@ -70,6 +70,7 @@ summary { cursor: pointer; }
 .thing .row { margin-top: 10px; }
 .differ { color: var(--sell); font-weight: 600; }
 .card > .foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.card > .foot .row { flex-wrap: nowrap; }
 .check { margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0e2d1; }
 .check summary { color: var(--main); }
 .check details p { white-space: pre-wrap; }

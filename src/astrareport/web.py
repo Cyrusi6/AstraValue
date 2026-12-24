@@ -116,6 +116,18 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
             raise HTTPException(409, str(exc)) from exc
         return jobs.state()
 
+    @app.post("/api/reports/{code}/review", dependencies=[Depends(own_page)])
+    def review(code: str, writer: Writer = Body(), sure: bool = Body(False)):
+        """重审一份写好的研报，不取新资料。先告诉用户会怎么做，确认了才开始。"""
+        item = find(code)
+        if not sure:
+            return {"confirm": f"重审{item['name']}：仍用 {item['date']} 的资料和股价，由 {models.NAMES[writer]} 改稿，另找一家来审，评级可能会变。想换成最新资料，就在上面输入公司名重写。"}
+        try:
+            jobs.review(item, writer)
+        except JobError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return jobs.state()
+
     @app.post("/api/reports/{code}/seen", dependencies=[Depends(own_page)])
     def seen(code: str, key: str = Body(embed=True)):
         """用户说知道了，不用模型核对。"""
@@ -156,7 +168,7 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
 
     @app.post("/api/job/{action}", dependencies=[Depends(own_page)])
     def act(action: str):
-        if action not in ("stop", "clear"):
+        if action not in ("stop", "clear", "restore"):
             raise HTTPException(404, "没有这个操作")
         try:
             getattr(jobs, action)()

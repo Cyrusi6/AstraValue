@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from astrareport import job
 from astrareport.company import Company, CompanyError
 from astrareport.job import JobError, Jobs
 from astrareport.web import create_app
@@ -119,6 +120,36 @@ def test_web_check_a_due_item(jobs):
     assert web.get("/api/job/feed").json()["mark"] and "正在核对甲" in ask("buy").json()["detail"]
     web.post("/api/job/stop")
     assert ask("buy").json()["status"] == "running" and "跌到了买入价 66.5 元" in info(jobs)["what"]
+
+
+def test_web_review_again_and_take_it_back(jobs, monkeypatch):
+    folder, data = jobs.root / "output" / "600001-甲", jobs.root / "data" / "600001-甲"
+    folder.mkdir(parents=True), data.mkdir(parents=True)
+    summary = json.dumps({"code": "600001", "name": "甲", "date": "2026-01-02", "watch": []})
+    (folder / "摘要.json").write_text(summary, "utf-8")
+    made = []
+    monkeypatch.setattr(job, "make", lambda folder, data: made.append(folder) or (folder / "摘要.json").write_text(summary, "utf-8") and (None, [], []))
+    web = TestClient(create_app(jobs.root, None, jobs), base_url="http://127.0.0.1", headers={"X-AstraReport": "1"})
+    ask = lambda sure=True: web.post("/api/reports/600001/review", json={"writer": "gemini", "sure": sure})
+    (jobs.root / "mode.txt").write_text("slow", "utf-8")
+    assert "仍用 2026-01-02 的资料和股价，由 Gemini 改稿" in ask(False).json()["confirm"] and web.get("/api/job").json() is None
+    assert ask().status_code == 409 and "只能重写" in ask().json()["detail"]  # 没有写稿时的资料
+    (data / "pack.json").write_text(json.dumps({"quote": {"date": "2026-02-02"}}), "utf-8")
+    assert "只能重写" in ask().json()["detail"]  # 资料换过了
+    (data / "pack.json").write_text(json.dumps({"quote": {"date": "2026-01-02"}}), "utf-8")
+    assert "缺 研报.md、假设.toml、独立判断.toml" in ask().json()["detail"]
+    for name in ("研报.md", "假设.toml", "独立判断.toml"):
+        (folder / name).write_text("旧", "utf-8")
+    started = ask().json()
+    assert (started["kind"], started["steps"], started["status"]) == ("review", ["审稿", "修改", "复核", "定稿"], "running")
+    assert (info(jobs)["step"], info(jobs)["date"]) == ("审稿", "2026-01-02") and "正在重审甲" in ask().json()["detail"]
+    assert web.post("/api/job/restore").status_code == 409  # 正在审，不能退
+    web.post("/api/job/stop")
+    (folder / "研报.md").write_text("改到一半", "utf-8"), (folder / "摘要.json").unlink()
+    assert web.post("/api/job/restore").json() is None and made == [folder] and (folder / "研报.md").read_text("utf-8") == "旧"
+    assert web.post("/api/job/restore").status_code == 409  # 没有在审的，就没有旧稿可退
+    ask(), web.post("/api/job/stop")
+    assert web.post("/api/job/restore").json() is None and len(made) == 1  # 还没改过，不用重出
 
 
 def test_nothing_to_resume(jobs):
