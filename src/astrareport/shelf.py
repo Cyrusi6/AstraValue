@@ -10,7 +10,7 @@ import tomllib
 from datetime import date
 from pathlib import Path
 
-SOURCES = ("研报.md", "假设.toml")
+SOURCES = ("研报.md", "假设.toml", "独立判断.toml")  # 存进 Git 的；最早的研报没有独立判断
 RESULTS = ("不用改", "要改主意", "还不能判断")  # 模型核对的三种结果
 SEEN = "知道了"  # 用户自己看过，不用模型核对
 

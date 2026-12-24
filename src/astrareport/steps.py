@@ -1,6 +1,6 @@
 """写一份研报、或者核对一件到期的事的完整过程：python -m astrareport.steps，由 job.py 在后台启动。
 
-顺序和 prompts/流程.md 一样。写稿、审稿、修改、复核交给模型，取数、检查、出成品、提交由程序做。
+顺序和 prompts/流程.md 一样。独立判断、写稿、审稿、修改、复核交给模型，取数、检查、出成品、提交由程序做。
 走到哪、谁在做、结果如何，都一行行写进 data/_任务/记录.jsonl，模型的原始输出也在里面。
 """
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import msvcrt
 import re
+import shutil
 import subprocess
 import sys
 from datetime import date
@@ -15,12 +16,13 @@ from pathlib import Path
 
 import fitz
 
-from . import feed, models, shelf
+from . import feed, models, shelf, steady
+from .calc import load
 from .models import ModelError, Place
 from .pack import build_pack
 from .report import make
 
-STEPS = ["取数", "写稿", "审稿", "修改", "复核", "定稿"]
+STEPS = ["取数", "独立判断", "写稿", "审稿", "修改", "复核", "定稿"]
 CHECK_STEPS = ["取数", "核对"]
 RULES = """你在后台运行，没有人能回答问题，也没有人能批准权限。你只做这一步，别的步骤由程序和别的模型做：不要自己去取数、请人审稿、出 PDF 或提交 Git。
 你做事的过程会实时显示给用户看。每做一小段，先用一两句简体中文说清刚才发现了什么、接着要看什么，再继续；思考也用简体中文。
@@ -31,9 +33,17 @@ python -m astrareport.report "{root}/output/{folder}" --data "{root}/data" --no-
 WRITE = """按 prompts/流程.md 的“写稿”这一步，写{name}（{code}）的研报，直到上面那条命令没有“要改”。资料已经取好，在 data/{folder}/；pack.json 里 checks 没通过的要查清原因，gaps 里影响判断的上网补。"""
 OLD_DRAFT = "文件夹里的旧稿是以前写的，按新资料重写，不要照抄。"
 AGAIN = "这一步刚才中断过。先看 output/{folder} 里已经做到哪，从那里接着做。"
+JUDGE = """按 prompts/独立判断.md 对{name}（{code}）单独做一次判断，资料在 data/{folder}/。只读，不改任何文件，不看 output/。"""
+REDO = """程序算你那段 toml 时出错了：{problem}
+改好以后，最后一条消息重新给出完整的 toml 代码块。"""
 REVIEW = """你没有参与写稿。按 prompts/审稿.md 完整审一遍 output/{folder}/ 这份研报。只读，不改任何文件。
+动笔前单独做的判断在 output/{folder}/独立判断.toml，和这份研报的差别是（左边研报，右边独立判断）：
+{compare}
 最后一条消息就是完整的审稿意见。"""
-FIX = """按 prompts/流程.md 的“修改”这一步，处理 data/_任务/审稿意见.md 里的意见，改到上面那条命令没有“要改”。"""
+FIX = """按 prompts/流程.md 的“修改”这一步，处理 data/_任务/审稿意见.md 里的意见，改到上面那条命令没有“要改”。
+动笔前另有一家单独做过判断，在 output/{folder}/独立判断.toml，不要改它。和你的差别是（左边研报，右边独立判断）：
+{compare}
+程序会把这些排在研报结论后面，正文不用再写。差得多的，想清楚谁的假设更站得住，不必为了一致去改。"""
 RECHECK = """按 prompts/流程.md 的“复核”这一步，看 output/{folder}/ 改得对不对。只读，不改任何文件。
 审稿意见在 data/_任务/审稿意见.md，写稿方的回应在 data/_任务/修改说明.md。
 再看一遍 data/_任务/成品/ 里的图片，那是 PDF 的每一页：图能不能显示，表有没有错位，结论页不看正文能不能照着做。
@@ -55,6 +65,7 @@ class Work:
     def __init__(self, root: Path, info: dict):
         self.root, self.info = root, info
         self.folder, self.desk = root / "output" / info["folder"], root / "data" / "_任务"
+        self.second = root / "data" / "_审稿" / f"{info['folder']}.toml"  # 独立判断先放这里，写稿的看不到；只读的模型也在这个文件夹里启动
         self.words = info | {"root": root.as_posix()}
 
     def run(self) -> str:
@@ -67,13 +78,16 @@ class Work:
             again = AGAIN if step == STEPS[begin] and self.info["again"] else ""
             if step == "取数":
                 build_pack(self.info["code"], self.root / "data")
+            elif step == "独立判断":
+                self.judge(models.reviewer(writer, models.status()))
             elif step == "写稿":
-                self.ask(writer, True, WRITE, again or (OLD_DRAFT if old else ""))
-                self.pass_check(writer)
+                self.ask(writer, True, WRITE, again or (OLD_DRAFT if old else ""), hide=self.second.parent)  # 定稿前不让它看到独立判断
+                self.pass_check(writer, hide=self.second.parent)
             elif step == "审稿":
-                self.save("审稿意见.md", self.ask(models.reviewer(writer, models.status()), False, REVIEW, fresh=True))
+                reviewer = models.reviewer(writer, models.status(), self.last_reviewer())  # 先找做独立判断的那家
+                self.save("审稿意见.md", self.ask(reviewer, False, REVIEW, compare=self.compare()))
             elif step == "修改":
-                self.save("修改说明.md", self.ask(writer, True, FIX, again, DELIVER))
+                self.save("修改说明.md", self.ask(writer, True, FIX, again, DELIVER, compare=self.compare()))
                 self.pass_check(writer)
             elif step == "复核":
                 self.publish()
@@ -92,6 +106,30 @@ class Work:
         by = models.NAMES[who] + ("（另开一份，因为当时别家都用不了）" if who == writer else "")
         return f"{said}\n\n{models.NAMES[writer]} 写稿，{by} 审稿。" + (f"审稿方仍有不同看法：{dissent}" if dissent else "双方对评级没有分歧。")
 
+    def judge(self, who: str) -> None:
+        """动笔前请审稿的那家单独判断一次。程序算得出来才算数，算不出就让它改，最多改两次。"""
+        (self.folder / steady.SECOND).unlink(missing_ok=True)  # 旧稿带的
+        reply = self.ask(who, False, JUDGE, fresh=True, hide=self.root / "output")
+        for chance in (2, 1, 0):
+            try:
+                self.second.write_text(steady.take(reply), "utf-8")
+                steady.read_second(self.second, self.root / "data" / self.info["folder"])
+                return
+            except (ValueError, LookupError, TypeError) as exc:
+                problem = f"{type(exc).__name__}：{exc}"
+            if not chance:
+                raise ModelError("独立判断没做成，程序算不出来：" + problem[:600])
+            reply = self.ask(who, False, REDO, hide=self.root / "output", problem=problem)
+
+    def compare(self) -> str:
+        """把独立判断放进研报文件夹，返回两边的差别。每次都重新放，免得被写稿的模型改动。"""
+        data = self.root / "data" / self.info["folder"]
+        shutil.copyfile(self.second, self.folder / steady.SECOND)
+        spec, numbers, pack = load(self.folder / "假设.toml", data)
+        second = steady.read_second(self.second, data)
+        rows = steady.compare(spec["conclusion"], numbers, second, pack["quote"]["price"])
+        return "\n".join(f"- {name}：{ours}；{theirs}" for name, ours, theirs in rows) + f"\n- 独立判断的理由：{second[0]['why']}"
+
     def check(self) -> str:
         """核对一件到了日子或到了价位的事：取新资料，请选定的模型对照研报写好的条件，把结果记进这份研报的 核对.json。"""
         note(self.desk, kind="step", step="取数")
@@ -102,13 +140,15 @@ class Work:
         shelf.record(self.folder, self.info["report"], self.info["key"], day=today, by=models.NAMES[self.info["writer"]], **found)
         return f"{found['text']}\n\n结果：{found['result']}\n怎么做：{found['action']}" + ("\n建议重写这份研报。" if found["rewrite"] else "")
 
-    def ask(self, who: str, write: bool, *parts: str, fresh: bool = False, **more: str) -> str:
-        """请一家模型做一件事，返回它最后说的话。同一家在这份研报里说过话，就接着那次说；fresh 表示要一个没有记忆的。"""
+    def ask(self, who: str, write: bool, *parts: str, fresh: bool = False, hide: Path | None = None, **more: str) -> str:
+        """请一家模型做一件事，返回它最后说的话。同一家在这份研报里说过话，就接着那次说；fresh 表示要一个没有记忆的，hide 是这次不许看的文件夹。"""
         prompt = "\n\n".join(p for p in (RULES, WRITE_RULES if write else "", *parts) if p)
         for key, value in (self.words | more).items():
             prompt = prompt.replace("{" + key + "}", str(value))
         session = None if fresh else sessions(self.log()).get((who, write))
-        call = models.call(who, prompt, Place(self.root, self.folder, write), session)
+        place = Place(self.root, self.folder if write else self.second.parent, write, hide)
+        place.folder.mkdir(parents=True, exist_ok=True)
+        call = models.call(who, prompt, place, session)
         note(self.desk, kind="ask", who=who, write=write)
         with (self.desk / "记录.jsonl").open("ab") as log:
             start = log.tell()
@@ -119,7 +159,7 @@ class Work:
             raise ModelError(models.reason(who, seen))
         return seen["said"]
 
-    def pass_check(self, writer: str) -> None:
+    def pass_check(self, writer: str, hide: Path | None = None) -> None:
         """模型说写完不算数，程序再查一遍；没过就让它再改一次。"""
         for last in (False, True):
             try:
@@ -130,10 +170,11 @@ class Work:
                 return
             if last:
                 raise ModelError("研报没有通过检查：" + "；".join(problems)[:600])
-            self.ask(writer, True, PROBLEMS, problems="\n".join(problems))
+            self.ask(writer, True, PROBLEMS, hide=hide, problems="\n".join(problems))
 
     def publish(self) -> str:
         """出网页和 PDF，再把每一页存成图片给复核的人看。返回评级。"""
+        self.compare()
         page, problems, _ = make(self.folder, self.root / "data")
         if problems:
             raise ModelError("研报没有通过检查：" + "；".join(problems)[:600])
@@ -148,8 +189,8 @@ class Work:
         return f"{summary['rating']}（{summary['date']} 股价）"
 
     def commit(self, rating: str) -> None:
-        """只提交正文和假设这两个文件，不推送。"""
-        files = [str(self.folder / name) for name in ("研报.md", "假设.toml")]
+        """只提交正文、假设和独立判断，不推送。"""
+        files = [str(self.folder / name) for name in shelf.SOURCES]
         self.git("add", "--", *files)
         if self.git("status", "--porcelain", "--", *files).strip():
             by = f"{models.NAMES[self.info['writer']]} 写稿，{models.NAMES[self.last_reviewer()]} 审稿"

@@ -89,7 +89,7 @@ def check(spec: dict, text: str, numbers: dict[str, Number], html: str) -> tuple
 
 
 def length(html: str) -> int:
-    """结论加正文的字数：连数字和标点，不算表格、图和附录。"""
+    """结论加正文的字数：连数字和标点，不算表格、图、附录和程序自动排的那一块。"""
     main = html.partition('<section class="top">')[2].partition('<section class="appendix">')[0]
-    main = re.sub(r"(?s)<table>.*?</table>|<figure>.*?</figure>", "", main)
+    main = re.sub(r"(?s)<section class=\"steady\">.*?</section>|<table>.*?</table>|<figure>.*?</figure>", "", main)
     return len(re.sub(r"\s", "", unescape(re.sub(r"<[^>]+>", "", main))))

@@ -1,0 +1,72 @@
+[filing.dep_2025]
+label = "2025年固定资产折旧"
+file = "年报"
+page = 193
+find = "固定资产折旧、油气资产折耗、生产 性生物资产折旧 19,088,905,635.53"
+times = 1
+show = "亿"
+
+[filing.eng_payable_2025]
+label = "2025年末应付工程款"
+file = "年报"
+page = 171
+find = "工程款 15,806,517,481.96"
+times = 1
+show = "亿"
+
+[assume.premium]
+label = "比国债多要求的年回报"
+value = 0.045
+show = "1%"
+why = "十年期国债收益率处于 1.52% 低位。长江电力六座梯级大水电不可复制、现金流极稳，但仍具权益风险：2026 年三季度来水偏枯使发电量降 14.89%（2026年10月发电量公告）、单季归母净利降 23.4%；负债率约 57%、有息负债逾 2800 亿元且尚有 158 亿元应付工程款；未来须以自有资金承担约 266 亿元葛洲坝航运扩能公益支出（2025年7月公告）及超 530 亿元低回报抽蓄建设，且面临低利率反弹久期风险，故在国债之上要求 4.5% 风险溢价。"
+
+[assume.payout]
+label = "预期现金分红率"
+value = 0.71
+show = "1%"
+why = "公司已承诺 2026 至 2030 年每年现金分红不低于归母净利润的 70%，2024、2025 年实际分红率分别为 71.0% 与 70.9%；2026 年中期及三季度未分红，未来五至八年需统筹葛洲坝航运扩能、抽蓄投资与还债，分红率预计维持在 71% 左右。"
+
+[assume.g_2027]
+label = "2027年度分红增速"
+value = 0.045
+show = "1%"
+why = "以近四季归母净利润（已含 2026 年三季度来水偏枯拖累）作为 2026 年度基准；2027 年正常平水年电量修复叠加高息存量债置换压降财务费用，但白鹤滩电站三免三减半到期、所得税率将由 7.5% 升至 15%（预计减利约 4 亿元），综合预计修复 4.5%。"
+
+[assume.g_mid]
+label = "2028至2031年分红年均增速"
+value = 0.028
+show = "1%"
+why = "六座核心电站装机已达物理上限，中期增长主要来自存量债置换及净还债减息、老电站机电设备折旧逐步到期，以及在建抽蓄电站投产与海外配电稳增；扣除约 36% 市场化电量电价承压和公益工程资金占用，预计年均增长 2.8%。"
+
+[assume.g_term]
+label = "2032年起永续分红增速"
+value = 0.02
+show = "1%"
+why = "高息债置换红利耗尽后，大水电无自然扩产能力，电价长期难大幅跑赢通胀，永续增长主要依靠温和通胀、折旧自然回落及参股与抽蓄滚存，审慎取 2.0%。"
+
+[assume.band]
+label = "合理价值区间折现率浮动"
+value = 0.005
+show = "1%"
+why = "以要求回报上下各半个百分点形成估值区间，反映来水、电价与长期利率的合理波动范围。"
+
+[calc]
+need = { label = "要求的年回报", expr = "pack['bond10']['value'] + premium", show = "1%" }
+price = { label = "现价", expr = "pack['quote']['price']", show = "2元" }
+div_2026 = { label = "2026年度预期每股分红", expr = "pack['ttm']['parent_net_profit'] / pack['shares']['total'] * payout", show = "2元" }
+yield_2026 = { label = "2026年度预期股息率", expr = "div_2026 / price", show = "1%" }
+value = { label = "基准合理价值", expr = "present_value([div_2026] + project(div_2026, [g_2027, g_mid, g_mid, g_mid, g_mid]), need, g_term)", show = "1元" }
+low = { label = "合理价值下限", expr = "present_value([div_2026] + project(div_2026, [g_2027, g_mid, g_mid, g_mid, g_mid]), need + band, g_term)", show = "1元" }
+high = { label = "合理价值上限", expr = "present_value([div_2026] + project(div_2026, [g_2027, g_mid, g_mid, g_mid, g_mid]), need - band, g_term)", show = "1元" }
+value_1y = { label = "一年后基准合理价值", expr = "present_value(project(div_2026, [g_2027, g_mid, g_mid, g_mid, g_mid]), need, g_term)", show = "1元" }
+year = { label = "未来一年回报", expr = "expected_return(price, value_1y, div_2026)", show = "+1%" }
+long = { label = "长期年回报", expr = "implied_return(price, lambda r: present_value([div_2026] + project(div_2026, [g_2027, g_mid, g_mid, g_mid, g_mid]), r, g_term), g_term)", show = "1%" }
+
+[conclusion]
+rating = "偏空"
+hurdle = "need"
+value_low = "low"
+value_high = "high"
+return = "year"
+long_return = "long"
+why = "长江电力核心水电资产极稳，但现价{{price}}已明显高于{{low}}至{{high}}的合理区间，按现价长期持有年回报仅{{long}}，低于{{need}}的要求。高息债置换和折旧回落只能带来温和增长，而白鹤滩税率爬坡、266亿元航运公益支出与低回报抽蓄制约长期回报，价格偏贵、缺乏安全边际，暂不适合新买，已有持仓宜逢高减仓。"

@@ -26,9 +26,9 @@ function icon(parent, name) {
   svg.appendChild(document.createElementNS(svg.namespaceURI, "path")).setAttribute("d", ICONS[name] || ICONS.other);
 }
 
-// 模型爱用 ** 和反引号标重点，换成加粗和等宽字；其余原样显示。
+// 模型爱用 ** 和反引号标重点，换成加粗和等宽字；链接只留文字；其余原样显示。
 function rich(parent, text) {
-  for (const part of text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/)) {
+  for (const part of text.replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, "$1").split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/)) {
     if (/^\*\*.+\*\*$/.test(part)) add(parent, "b", "", part.slice(2, -2));
     else if (/^`.+`$/.test(part)) add(parent, "code", "", part.slice(1, -1));
     else parent.append(part);

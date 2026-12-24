@@ -128,3 +128,13 @@ def test_checks_flag_mismatch():
             "quote": {"market_cap": 1000, "price": 10, "total_shares": 100, "pe_ttm": 20}, "shares": {"total": 100},
             "ttm": {"parent_net_profit": 50}}
     assert [c["name"] for c in _checks(pack) if not c["ok"]] == ["2025-12-31 资产 = 负债 + 权益"]
+
+
+def test_bond_yield_skips_days_without_a_number(tmp_path):
+    rows = [{"SOLAR_DATE": "2026-12-23 00:00:00", "EMM00166466": None}, {"SOLAR_DATE": "2026-12-22 00:00:00", "EMM00166466": 1.5207}]
+    asked = []
+    http = fake(tmp_path, lambda r: asked.append(r.url.params["filter"]) or httpx.Response(200, json={"code": 0, "result": {"data": rows, "count": 2}}))
+    found = market.fetch_bond(http, "2026-12-23")
+    assert (found["date"], found["value"]) == ("2026-12-22", 0.015207) and asked == ["(SOLAR_DATE<='2026-12-23')"]
+    with pytest.raises(FetchError, match="国债"):
+        market.fetch_bond(fake(tmp_path, lambda r: httpx.Response(200, json={"code": 9201, "result": None})), "2026-12-23")

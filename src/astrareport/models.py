@@ -32,8 +32,9 @@ class ModelError(RuntimeError):
 @dataclass(frozen=True)
 class Place:
     root: Path
-    folder: Path  # output/ 下这一家的研报文件夹
-    write: bool  # 写稿 True，审稿 False
+    folder: Path  # 模型在哪个文件夹里启动：写稿的是这一家的研报文件夹，只读的是一个无关紧要的文件夹
+    write: bool  # 写稿 True，只读 False
+    hidden: Path | None = None  # 这次不许读的文件夹。GPT 的沙箱管不了读，只能靠提示词
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,8 @@ def call(who: str, prompt: str, place: Place, session: str | None = None) -> Cal
             tools += ",Edit,Write,Bash"
             allowed += [f"Edit({place.folder.relative_to(place.root).as_posix()}/**)", "Bash(python -m astrareport.report *)"]
         args = [program("claude"), "-p", "--output-format", "stream-json", "--verbose", "--model", MODEL[who], "--permission-mode", "dontAsk",
-                "--strict-mcp-config", "--tools", tools, "--allowedTools", *allowed, "--disallowedTools", "Read(.env*)"]
+                "--strict-mcp-config", "--tools", tools, "--allowedTools", *allowed, "--disallowedTools", "Read(.env*)",
+                *([f"Read({place.hidden.relative_to(place.root).as_posix()}/**)"] if place.hidden else [])]
         return Call(args + (["--resume", session] if session else []), place.root, prompt)
     if who == "gpt":  # 沙箱只让写启动时所在的文件夹；命令不能联网，查资料用它自带的网页搜索
         args = [program("codex"), "exec", *(["resume", session] if session else []), "--json", "-m", MODEL[who], "-c", "model_reasoning_effort=high", "-c", "model_reasoning_summary=detailed",
@@ -61,7 +63,7 @@ def call(who: str, prompt: str, place: Place, session: str | None = None) -> Cal
     others = [x for x in [*place.root.iterdir(), *place.folder.parent.iterdir()] if x not in (place.folder, place.folder.parent)]
     closed = others if place.write else [place.root]  # 它自带的写文件工具不受沙箱限制，要逐个列出不许写的
     rules = {"allow": [f"read_file({root})", f"read_file({Path(site.getusersitepackages()).as_posix()})", "read_url(*)"],
-             "deny": [f"read_file({x.as_posix()})" for x in place.root.glob(".env*")] + [f"write_file({x.as_posix()})" for x in closed]}
+             "deny": [f"read_file({x.as_posix()})" for x in [*place.root.glob(".env*"), *([place.hidden] if place.hidden else [])]] + [f"write_file({x.as_posix()})" for x in closed]}
     settings = {"enableTerminalSandbox": True, "toolPermission": "proceed-in-sandbox", "permissions": rules}
     args = [program("agy"), "--sandbox", "--settings", json.dumps(settings), "--model", MODEL[who], "--output-format", "stream-json",
             *(["--conversation", session] if session else []), "-p", prompt]

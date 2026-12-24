@@ -27,6 +27,11 @@ label = "市盈率"
 value = 20
 show = "倍"
 why = "理由"
+[assume.need]
+label = "至少该赚"
+value = 0.05
+show = "%"
+why = "风险低"
 [calc]
 eps = { label = "每股收益", expr = "annual(2025, 'parent_net_profit') / pack['quote']['total_shares']", show = "2元" }
 value = { label = "价值", expr = "multiple(eps, pe)", show = "元" }
@@ -35,7 +40,6 @@ back = { label = "回报", expr = "expected_return(pack['quote']['price'], value
 long = { label = "长期年回报", expr = "implied_return(pack['quote']['price'], lambda r: eps / r, 0)", show = "%" }
 low = { label = "买入价", expr = "value * 0.7", show = "元" }
 top = { label = "卖出价", expr = "value * 1.3", show = "元" }
-need = { label = "至少该赚", expr = "0.05", show = "%" }
 [charts]
 bars = "compare('对比', [('现价', pack['quote']['price']), ('价值', value)], '元')"
 [conclusion]
@@ -53,6 +57,7 @@ value_high = "high"
 return = "back"
 long_return = "long"
 hurdle = "need"
+hurdle_moves = ["need"]
 value_note = "{{pe}}市盈率"
 long_note = "靠分红"
 hurdle_note = "风险低"

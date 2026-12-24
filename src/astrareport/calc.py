@@ -49,9 +49,9 @@ def display(value: float, show: str) -> str:
     return re.sub(r"^[+-](?=[0.,]+$)", "", text) + suffix  # 不出现 -0.0
 
 
-def load(report_dir: Path, data_dir: Path) -> tuple[dict, dict[str, Number], dict]:
-    """返回（假设文件原文，{名: Number}，资料包）。"""
-    spec = tomllib.loads((report_dir / "假设.toml").read_text("utf-8"))
+def load(path: Path, data_dir: Path, shift: dict[str, float] | None = None) -> tuple[dict, dict[str, Number], dict]:
+    """返回（假设文件原文，{名: Number}，资料包）。shift 是 {假设名: 加多少}，用来看改了假设结论怎么变。"""
+    spec = tomllib.loads(path.read_text("utf-8"))
     pack = json.loads((data_dir / "pack.json").read_text("utf-8"))
     numbers: dict[str, Number] = {}
 
@@ -67,7 +67,7 @@ def load(report_dir: Path, data_dir: Path) -> tuple[dict, dict[str, Number], dic
     for name, item in spec.get("web", {}).items():
         add(name, item, item["value"], "web", f"{item['source']}，{item['date']}")
     for name, item in spec.get("assume", {}).items():
-        add(name, item, item["value"], "assume", item["why"])
+        add(name, item, item["value"] + (shift or {}).get(name, 0), "assume", item["why"])
     for name, item in spec.get("calc", {}).items():
         value = evaluate(item["expr"], tools(pack) | {n: x.value for n, x in numbers.items()}, name)
         add(name, item, value, "calc", item["expr"])
@@ -85,7 +85,9 @@ def _excerpt(name: str, item: dict, data_dir: Path) -> float:
 
 
 def evaluate(expr: str, names: dict, where: str):
-    """算式由写稿的人写在本机文件里，和脚本一样可信；这里去掉内置函数只为防手误。"""
+    """算式由模型写，只让它用给定的数和公式：去掉内置函数，也不许用双下划线绕出去。"""
+    if "__" in expr:
+        raise ReportError(f"{where} 的算式里不能有双下划线")
     try:
         return eval(expr, {"__builtins__": {}} | names)  # noqa: S307
     except Exception as exc:

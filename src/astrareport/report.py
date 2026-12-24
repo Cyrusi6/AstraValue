@@ -11,6 +11,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from . import steady
 from .calc import Number, ReportError, load
 from .check import check
 from .layout import build, fill
@@ -19,9 +20,11 @@ from .pdf import html_to_pdf
 
 def make(folder: Path, data_root: Path = Path("data"), pdf: bool = True) -> tuple[Path, list[str], list[str]]:
     """返回（网页路径，必须改的问题，提醒）。有问题或不要 PDF 时只出网页方便改稿，并删掉旧 PDF，免得误用。"""
-    spec, numbers, pack = load(folder, data_root / folder.resolve().name)
+    source, data_dir = folder / "假设.toml", data_root / folder.resolve().name
+    spec, numbers, pack = load(source, data_dir)
+    second = steady.read_second(folder / steady.SECOND, data_dir) if (folder / steady.SECOND).exists() else None
     text = (folder / "研报.md").read_text("utf-8")
-    html = build(spec, text, numbers, pack, folder / "图")
+    html = build(spec, text, numbers, pack, folder / "图", steady.section(source, data_dir, spec, numbers, pack["quote"]["price"], second))
     problems, notes = check(spec, text, numbers, html)
     page = folder / f"{pack['company']['name'].replace('*', '')}研报.html"
     page.write_text(html, "utf-8")
@@ -32,18 +35,19 @@ def make(folder: Path, data_root: Path = Path("data"), pdf: bool = True) -> tupl
         old.unlink(missing_ok=True)
     if pdf and not problems:
         html_to_pdf(page, page.with_suffix(".pdf"))
-        summary.write_text(json.dumps(brief(spec, numbers, pack) | {"page": page.name}, ensure_ascii=False, indent=1), "utf-8")
+        summary.write_text(json.dumps(brief(spec, numbers, pack, second) | {"page": page.name}, ensure_ascii=False, indent=1), "utf-8")
     return page, problems, notes
 
 
-def brief(spec: dict, numbers: dict[str, Number], pack: dict) -> dict:
+def brief(spec: dict, numbers: dict[str, Number], pack: dict, second: tuple | None = None) -> dict:
     """首页一张卡片要用的内容。买卖价位取研报里显示的数，免得网页和研报差几角钱。"""
     c, quote = spec["conclusion"], pack["quote"]
     shown = lambda key: float(numbers[c[key]].text().removesuffix("元").replace(",", ""))
     watch = sorted(({"date": w["date"].isoformat(), "what": fill(w["what"], numbers)} for w in c["watch"]), key=lambda w: w["date"])
     return {"code": pack["company"]["code"], "name": pack["company"]["name"], "date": quote["date"], "price": quote["price"],
             "rating": c["rating"], "headline": fill(c["headline"], numbers), "buy": shown("buy"), "sell": shown("sell"),
-            **{key: numbers[c[key]].text() for key in ("value_low", "value_high", "return", "long_return", "hurdle")}, "watch": watch}
+            **{key: numbers[c[key]].text() for key in ("value_low", "value_high", "return", "long_return", "hurdle")}, "watch": watch,
+            "second": second and {"rating": second[0]["rating"], "worth": steady.worth(*second), "hurdle": second[1][second[0]["hurdle"]].text()}}
 
 
 def main(argv: list[str] | None = None) -> int:

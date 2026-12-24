@@ -68,6 +68,8 @@ def render(pack: dict) -> str:
     if s := pack["shares"]:
         out.append(f'<p class="muted">A 股 {number(s["a_shares"], "亿")} 亿股，其他（主要是港股）{number(s["other_shares"], "亿")} 亿股，'
                    f'截至 {s["date"]}。市值统一按 A 股价格计算。</p>')
+    if b := pack["bond10"]:
+        out.append(f'<p class="muted">十年期国债收益率 {b["value"]:.2%}（{b["date"]}）。</p>')
     if h := pack["valuation_history"]:
         add(f"历史估值（{h['from']} 至 {h['to']}，{h['days']} 个交易日）", table(["", "现在", "最低", "中位数", "最高", "比多少交易日贵"], [
             [name, *(number(x[k], "倍") for k in ("now", "low", "median", "high")), number(x["percentile"], "%")]

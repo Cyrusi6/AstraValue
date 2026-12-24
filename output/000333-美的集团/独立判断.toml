@@ -1,0 +1,91 @@
+[filing.fv_gain_9m]
+label = "2026年前三季度公允价值变动收益"
+file = "季报"
+page = 8
+find = "公允价值变动收益/(损失) 10,806,041"
+times = 1000
+show = "1亿"
+
+[filing.div_2025_cash]
+label = "2025年度现金分红总额"
+file = "年报"
+page = 79
+find = "现金分红金额（元）（含税）注（1） 32,360,630,265"
+times = 1
+show = "1亿"
+
+[assume.premium]
+label = "比国债多要求的年回报"
+value = 0.075
+show = "1%"
+why = "美的治理优秀、全品类与海外占比43.5%分散了单一风险，账面现金及固收存款充裕且现金分红叠加注销回购回报慷慨；但本质仍是充分竞争的制造业，叠加国内家电进入存量下行期（2026H1行业零售额同比降9.9%）、43%海外业务面临关税汇率波动及逾310亿元商誉减值隐患，要求在十年期国债之上多赚7.5个百分点。"
+
+[assume.fcf_conv]
+label = "长期自由现金流转化率"
+value = 0.95
+show = "0%"
+why = "2020-2025年自由现金流与归母净利润平均比值为1.13，但2023-2024年偏高受益于扩张期营运资本流入；随着国内转入存量、ToB账期拉长及低利率下巨额存款续作利息收益回落，保守按扣非净利润的95%作为可持续股权自由现金流。"
+
+[assume.g5]
+label = "基准未来五年增速"
+value = 0.045
+show = "1%"
+why = "2020-2025年营收与归母净利复合增速约10%，但国内家电大盘承压、2026前三季度核心经营税前利润仅微增1.5%；未来靠海外OBM扩张与楼宇科技、机器人等ToB业务接力，加权预计未来五年可持续自由现金流年增4.5%。"
+
+[assume.g_term]
+label = "基准永续增速"
+value = 0.02
+show = "1%"
+why = "对应当前1.52%十年期国债反映的低通胀宏观中枢，全球白电与工业制造龙头长期名义增长按2%计。"
+
+[assume.g5_low]
+label = "保守未来五年增速"
+value = 0.02
+show = "1%"
+why = "若国内家电存量需求持续收缩、海外关税与价格战压制利润率，未来五年自由现金流增速或回落至仅贴近通胀的2%。"
+
+[assume.g_term_low]
+label = "保守永续增速"
+value = 0.015
+show = "1%"
+why = "保守情景下长期仅维持与当前无风险利率相近的1.5%名义增速。"
+
+[assume.g5_high]
+label = "乐观未来五年增速"
+value = 0.065
+show = "1%"
+why = "若国内以旧换新基数消化后企稳、海外OBM份额持续提升且楼宇科技与数据中心液冷等ToB业务顺利放量，未来五年自由现金流增速可达6.5%。"
+
+[assume.g_term_high]
+label = "乐观永续增速"
+value = 0.025
+show = "1%"
+why = "乐观情景下依托全球化份额提升与高端化，长期名义增速略高于通胀中枢，达2.5%。"
+
+[assume.payout]
+label = "未来一年现金分红率"
+value = 0.74
+show = "0%"
+why = "2025年现金分红率73.6%，管理层明确保持每股派息稳健且2026年已完成121亿元注销式回购减少股本，按2025年归母净利润的74%估算未来一年现金派息总额（不含已于2026年11月除息的2026中期分红）。"
+
+[calc]
+need = { label = "要求的年回报", expr = "pack['bond10']['value'] + premium", show = "1%" }
+price = { label = "现价", expr = "pack['quote']['price']", show = "2元" }
+base_fcf = { label = "基准可持续股权自由现金流", expr = "annual(2025, 'adjusted_profit') * fcf_conv", show = "1亿" }
+div = { label = "未来一年每股分红", expr = "annual(2025, 'parent_net_profit') * payout / pack['shares']['total']", show = "2元" }
+low = { label = "合理价值下限", expr = "dcf(base_fcf, [g5_low] * 5, need, g_term_low, pack['shares']['total'])", show = "0元" }
+val_base = { label = "基准合理价值", expr = "dcf(base_fcf, [g5] * 5, need, g_term, pack['shares']['total'])", show = "0元" }
+high = { label = "合理价值上限", expr = "dcf(base_fcf, [g5_high] * 5, need, g_term_high, pack['shares']['total'])", show = "0元" }
+gap = { label = "现价较基准偏离", expr = "price / val_base - 1", show = "+1%" }
+val_1y = { label = "一年后基准价值", expr = "dcf(base_fcf * (1 + g5), [g5] * 4, need, g_term, pack['shares']['total']) + (base_fcf * (1 + g5) / pack['shares']['total'] - div)", show = "0元" }
+year = { label = "未来一年回报", expr = "expected_return(price, val_1y, div)", show = "+1%" }
+long = { label = "长期年回报", expr = "implied_return(price, lambda r: dcf(base_fcf, [g5] * 5, r, g_term, pack['shares']['total']), g_term)", show = "1%" }
+
+[conclusion]
+rating = "中性"
+hurdle = "need"
+value_low = "low"
+value_high = "high"
+return = "year"
+long_return = "long"
+why = "美的质地扎实，但2026年前三季度利润含{{fv_gain_9m}}公允价值变动浮盈，剔除后核心盈利仅微增，国内家电存量承压且低利率将摊薄利息收益。现价{{price}}处于合理价值{{low}}至{{high}}上沿（较基准{{val_base}}偏离{{gap}}），未来一年含{{div}}分红预期回报{{year}}，长期年回报{{long}}低于{{need}}要求，没买等回落，已持继续拿不加仓。"

@@ -745,6 +745,7 @@ value_high = "high"
 return = "ret"
 long_return = "long"
 hurdle = "hurdle"
+hurdle_moves = ["premium"]
 value_note = "按未来税前分红折现，基准{{base}}，两端分别用现有股权投资的分红率和盈利率估算新投入的回报。"
 long_note = "只算股东可得的税前股息，远期年增{{g}}，最难判断的是新项目能赚多少。"
 hurdle_note = "以同日十年期国债收益率{{bond}}为起点，另要{{premium}}补偿同一流域的来水波动及借债压力。"

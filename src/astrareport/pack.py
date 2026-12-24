@@ -48,6 +48,7 @@ def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http:
         "profile": ("公司概况", lambda: datasets.fetch_profile(http, company)),
         "shares": ("股本结构", lambda: market.fetch_shares(http, company)),
         "history": ("历史估值", lambda: market.fetch_history(http, company)),
+        "bond10": ("十年期国债收益率", lambda: market.fetch_bond(http, quote["date"])),
         "peers": ("同行", lambda: market.fetch_peers(http, company, quote, peers)),
         **{kind: (kind + "原文", lambda kind=kind: filings.fetch_filing(http, company, kind, folder)) for kind in filings.KINDS},
         **{key: (d.title, lambda key=key: datasets.fetch_dataset(http, company, key)) for key, d in datasets.DATASETS.items()},
@@ -68,6 +69,7 @@ def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http:
         "ttm": {k: statements.trailing(quarters, k) for k in
                 ("revenue", "parent_net_profit", "adjusted_profit", "operating_cash_flow", "capex")},
         "quote": quote,
+        "bond10": got["bond10"],
         "shares": got["shares"],
         "valuation_history": got["history"],
         "peers": got["peers"],

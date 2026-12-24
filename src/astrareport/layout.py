@@ -25,6 +25,7 @@ figure{margin:16px 0;break-inside:avoid}figure img{width:100%}figcaption{font-si
 table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}th,td{padding:6px 9px;border-bottom:1px solid #e3e7ea;text-align:left;vertical-align:top}
 th{background:#eaf0f3}td.n{text-align:right;white-space:nowrap}tr,article table{break-inside:avoid}tr:first-child{break-after:avoid}a{color:#225b72;word-break:break-all}
 .appendix{break-before:page}.appendix table{font-size:12px}.appendix td,.appendix th{padding:4px 6px}.appendix .box td:nth-child(2){white-space:nowrap}
+.steady{margin:22px 0}.steady td:first-child{white-space:nowrap}
 table:has(td.n:nth-child(2)) th+th{text-align:right}p:has(+table){break-after:avoid}
 @media print{.today td b{font-size:11.5pt}figure img{width:86%;display:block;margin:auto}body{font-size:10.5pt;line-height:1.7}main{padding:0;max-width:none}.top,.appendix th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}"""
 SLOT = re.compile(r"\{\{\s*(\w+)\s*(?:\|\s*([^}]+?)\s*)?\}\}")
@@ -123,12 +124,13 @@ def appendix(numbers: dict[str, Number], pack: dict) -> str:
             + f'<p class="muted">财务报表、行情、分红和股东数据取自东方财富；公告原文：{files}。</p>')
 
 
-def build(spec: dict, text: str, numbers: dict[str, Number], pack: dict, image_dir: Path) -> str:
+def build(spec: dict, text: str, numbers: dict[str, Number], pack: dict, image_dir: Path, steady: str = "") -> str:
+    """steady 是排在结论后面的“这个判断有多牢”，由 steady.py 排好。"""
     company = pack["company"]
     title = f"{company['name']}（{company['code']}）投资研究报告"
     images = draw_charts(spec, numbers, pack, image_dir)
     body, _, extra = text.partition("\n## 附录")
     return (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><base target="_blank"><title>{escape(title)}</title>'
             f'<style>{STYLE}</style><main><h1>{escape(title)}</h1><p class="muted">{pack["fetched_on"]}　股价和市值截至 {pack["quote"]["date"]}</p>'
-            f'{conclusion(spec["conclusion"], numbers, pack)}<article>{to_html(body, numbers, images)}</article>'
+            f'{conclusion(spec["conclusion"], numbers, pack)}{steady}<article>{to_html(body, numbers, images)}</article>'
             f'<section class="appendix"><h2>附录</h2>{to_html(extra, numbers, images)}{appendix(numbers, pack)}</section></main></html>')

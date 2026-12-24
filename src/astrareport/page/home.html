@@ -45,7 +45,8 @@ function card(report, now) {
     add(one, "b", "", value);
   }
   for (const item of things(report, now)) drawThing(box, report, item);
-  const foot = add(box, "div", "foot"), notes = add(foot, "div", "soft");
+  const foot = add(box, "div", "foot"), notes = add(foot, "div", "soft"), other = report.second;
+  if (other) add(notes, "p", other.rating === report.rating ? "" : "differ", `独立判断${other.rating === report.rating ? "也是" : "不同，是"}${other.rating}：今天大概值 ${other.worth}，至少该赚 ${other.hurdle}`);
   if (report.next) add(notes, "p", "", `下一次要看：${deadline(report.next.date)}前，${report.next.what}`);
   add(notes, "p", "", `上面三个数按 ${deadline(report.date)}的 ${yuan(report.price)}算`);
   add(foot, "a", "button", "看研报").href = "/read/" + report.code;

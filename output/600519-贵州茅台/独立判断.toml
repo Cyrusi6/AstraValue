@@ -1,0 +1,115 @@
+[filing.imat_9m26]
+label = "2026年前三季度i茅台不含税收入"
+file = "季报"
+page = 3
+find = "“i 茅台”数字营销平台实现酒类不含税收入5,856,230.60"
+times = 10000
+show = "1亿"
+
+[filing.payout_25]
+label = "2025年合计分红及回购占归母净利比例"
+file = "年报"
+page = 33
+find = "合计分红金额占合并报表中归属于上市公司普 通股股东的净利润的比率（%） 86.43"
+times = 0.01
+show = "1%"
+
+[filing.maotai_base_25]
+label = "2025年茅台酒基酒产量"
+file = "年报"
+page = 16
+find = "茅台酒 58,473.16"
+times = 1
+show = "0吨"
+
+[web.retail_price_26]
+label = "飞天茅台i茅台官方零售价"
+value = 1639
+source = "新华网（2026年7月18日贵州茅台调价报道）"
+date = "2026-07-18"
+show = "0元"
+
+[web.wholesale_price_26]
+label = "2026年12月飞天茅台原箱批价参考"
+value = 1700
+source = "东方财富网转引今日酒价行情"
+date = "2026-12-18"
+show = "0元"
+
+[assume.premium]
+label = "比国债多要求的年回报"
+value = 0.06
+show = "1%"
+why = "茅台零有息负债、毛利率超90%，在2025年同业利润大幅下滑时稳住820亿盈利底盘；但86%收入依赖单一茅台酒、国内占比98.7%，飞天批价贴近1639元官方零售价使价差安全垫变薄，叠加消费税改革与禁酒令压制及董事长频繁更替，在1.52%低国债利率下需6.0%风险溢价，对应约7.5%总回报要求。"
+
+[assume.fcfe_ratio]
+label = "长期可分配股权现金流占归母净利比例"
+value = 0.85
+show = "0%"
+why = "茅台2025年现金分红加注销式回购占归母净利86.4%，近年资本开支仅30—50亿元且2026前三季存货已企稳；扣除约15%用于维持性扩产与基酒周转，85%归母净利可持续回馈股东，且不额外加回账面现金以避免与利息收入重复计算。"
+
+[assume.div_ratio]
+label = "未来一年现金分红率"
+value = 0.78
+show = "0%"
+why = "公司2024—2026年承诺分红率不低于75%，2025年实际现金分红约79%。2026年中期分红25.60元/股已于2026-12-18除息，不再计入；未来一年涵盖2026年末期与2027年中期两笔派息，合计按78%年度分红率估算。"
+
+[assume.g5_low]
+label = "保守情景前5年年增速"
+value = 0.02
+show = "1%"
+why = "若宏观商务需求持续疲弱、飞天批价跌破官方零售价导致无法提价且非标与系列酒继续承压，仅靠基酒库存温和放量维持约2%低速增长。"
+
+[assume.g_low]
+label = "保守情景永续增速"
+value = 0.02
+show = "1%"
+why = "白酒总消费量长期萎缩、年轻客群转化慢，保守情景下长期仅能勉强跟上低通胀维持2%名义增速。"
+
+[assume.g5_base]
+label = "基准情景前5年年增速"
+value = 0.04
+show = "1%"
+why = "2026年两次提价（合同价累计提200元、零售价提140元）有翘尾支撑，叠加5.85万吨基酒产能支撑每年2%—3%温和放量与i茅台直营占比提升，对冲非标与系列酒压力，预计前5年年增约4%。"
+
+[assume.g_base]
+label = "基准情景永续增速"
+value = 0.025
+show = "1%"
+why = "长期受制于行业存量竞争与人口结构，但凭借高端礼赠与商务社交的垄断心智持续收割存量份额，长期名义增速略高于低通胀至2.5%。"
+
+[assume.g5_high]
+label = "偏乐观情景前5年年增速"
+value = 0.06
+show = "1%"
+why = "若宏观与商务宴请温和复苏、飞天批价重回1800—2000元重启温和提价窗口，叠加十四五扩产与全面向C协同，前5年年增速可达6%。"
+
+[assume.g_high]
+label = "偏乐观情景永续增速"
+value = 0.03
+show = "1%"
+why = "偏乐观情景下品牌溢价稳固且国际化略有突破，长期保持与温和名义经济增长接近的3%永续增速。"
+
+[calc]
+need = { label = "要求的年回报", expr = "pack['bond10']['value'] + premium", show = "1%" }
+price = { label = "现价", expr = "pack['quote']['price']", show = "2元" }
+ttm_profit = { label = "近四季归母净利润", expr = "pack['ttm']['parent_net_profit']", show = "1亿" }
+base_fcfe = { label = "基准可分配股权现金流", expr = "ttm_profit * fcfe_ratio", show = "1亿" }
+div = { label = "未来一年每股现金分红", expr = "ttm_profit * (1 + g5_base) * div_ratio / pack['shares']['total']", show = "2元" }
+low = { label = "合理价值下限", expr = "dcf(base_fcfe, [g5_low] * 5, need, g_low, pack['shares']['total'])", show = "0元" }
+mid = { label = "基准内在价值", expr = "dcf(base_fcfe, [g5_base] * 5, need, g_base, pack['shares']['total'])", show = "0元" }
+high = { label = "合理价值上限", expr = "dcf(base_fcfe, [g5_high] * 5, need, g_high, pack['shares']['total'])", show = "0元" }
+val_1y = { label = "一年后基准价值", expr = "dcf(base_fcfe * (1 + g5_base), [g5_base] * 4, need, g_base, pack['shares']['total'])", show = "0元" }
+year = { label = "未来一年预期回报", expr = "expected_return(price, val_1y, div)", show = "+1%" }
+long = { label = "长期年回报", expr = "implied_return(price, lambda r: dcf(base_fcfe, [g5_base] * 5, r, g_base, pack['shares']['total']), g_base)", show = "1%" }
+over_high = { label = "现价较合理上限偏离", expr = "price / high - 1", show = "1%" }
+over_mid = { label = "现价较基准价值偏离", expr = "price / mid - 1", show = "1%" }
+
+[conclusion]
+rating = "偏空"
+hurdle = "need"
+value_low = "low"
+value_high = "high"
+return = "year"
+long_return = "long"
+why = "茅台在行业深度调整中守住了盈利与现金流，但飞天批价已贴近官方零售价、价差安全垫变薄，且单品集中与政策压制成长弹性。按{{need}}的要求年回报，合理价值为{{low}}至{{high}}（基准{{mid}}）。现价{{price}}已高出合理上限{{over_high}}，长期年回报仅{{long}}、低于要求，未来一年含分红预期回报{{year}}，价格偏贵不值得承担风险，建议不买、已有持仓择机减仓。"

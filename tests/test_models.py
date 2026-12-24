@@ -41,6 +41,14 @@ def test_gemini_rules(place):
     assert not {f"write_file({root}/output/600001-甲)", f"write_file({root}/output)"} & set(rules(True)) and f"write_file({root})" in rules(False)
 
 
+def test_hidden_folder_cannot_be_read(place):
+    blind = Place(place(False).root, place(False).folder, False, place(False).root / "output")
+    args = call("claude", "你好", blind).args
+    assert "Read(output/**)" in args and "Read(output/**)" not in call("claude", "你好", place(False)).args
+    args = call("gemini", "你好", blind).args
+    assert f"read_file({blind.root.as_posix()}/output)" in json.loads(args[args.index("--settings") + 1])["permissions"]["deny"]
+
+
 def lines(*items):
     return "\n".join(json.dumps(x, ensure_ascii=False) if isinstance(x, dict) else x for x in items).encode()
 

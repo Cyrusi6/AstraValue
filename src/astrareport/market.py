@@ -1,4 +1,4 @@
-"""股价、股本、历史估值和同行：主要来源东方财富，股价和股本失败时换腾讯。"""
+"""股价、股本、历史估值、同行和国债收益率：主要来源东方财富，股价和股本失败时换腾讯。"""
 from __future__ import annotations
 
 from datetime import date
@@ -81,6 +81,17 @@ def fetch_payouts(http: Http, items: list[tuple[str, str]]) -> dict[str, list[di
         if day > since[r["SECURITY_CODE"]]:
             found[r["SECURITY_CODE"]].append({"date": day, "cash": (r["PRETAX_BONUS_RMB"] or 0) / 10, "extra": (r["BONUS_IT_RATIO"] or 0) / 10})
     return found
+
+
+def fetch_bond(http: Http, day: str) -> dict:
+    """十年期国债到期收益率，取 day 当天或之前最近的一个。“至少该赚多少”从它加起，不能靠模型的印象。"""
+    rows, _ = query(http, "国债收益率", WEB, {
+        "reportName": "RPTA_WEB_TREASURYYIELD", "columns": "SOLAR_DATE,EMM00166466", "sortColumns": "SOLAR_DATE", "sortTypes": "-1",
+        "filter": f"(SOLAR_DATE<='{day}')", "pageNumber": 1, "pageSize": 10, "source": "WEB", "client": "WEB"})
+    r = next((r for r in rows if r.get("EMM00166466")), None)
+    if r is None:
+        raise FetchError("国债收益率返回为空")
+    return {"date": r["SOLAR_DATE"][:10], "value": round(r["EMM00166466"] / 100, 6), "source": "东方财富 RPTA_WEB_TREASURYYIELD"}
 
 
 def fetch_shares(http: Http, company: Company) -> dict:
