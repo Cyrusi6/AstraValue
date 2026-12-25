@@ -169,8 +169,16 @@ class Work:
                            **({"input": call.prompt.encode("utf-8")} if call.prompt is not None else {"stdin": subprocess.DEVNULL}))
         seen = feed.read(self.log()[start:])
         if not seen["done"]:
-            raise ModelError(models.reason(who, seen))
+            raise ModelError(models.reason(who, seen) if who == self.info["writer"] else models.reason(who, seen, self.next_reviewer(who)))
         return seen["said"]
+
+    def next_reviewer(self, who: str) -> str:
+        """审稿的那家额度用完了，用户换写稿的没有用。说清等到什么时候，以及现在就接着做会换成谁来审。"""
+        found, writer = models.status(), self.info["writer"]
+        when = next((x.get("text") for x in found if x["id"] == who), "")
+        now = models.reviewer(writer, found, who, shelf.author(self.root, self.folder) if self.info["kind"] == "review" else "")
+        swap = "" if now == who else f"现在就点，别家都用不了，会由写稿的 {models.NAMES[now]} 另开一份自己审，挑错会差一些。" if now == writer else f"现在就点，会换成 {models.NAMES[now]} 来审。"
+        return "独立判断和审稿归它做" + (f"：{when}" if when else "") + "。等恢复后再点“接着做”，还由它审。" + swap
 
     def pass_check(self, writer: str, hide: Path | None = None) -> None:
         """模型说写完不算数，程序再查一遍；没过就让它再改一次。"""

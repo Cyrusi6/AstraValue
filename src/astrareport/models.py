@@ -91,13 +91,13 @@ def environment() -> dict[str, str]:
     return env | {"PYTHONUTF8": "1"}
 
 
-def reason(who: str, seen: dict) -> str:
-    """把没做完的原因说成人话；认不出来的，原话照给。"""
+def reason(who: str, seen: dict, advice: str = "换一家，或者等恢复后再点“接着做”。") -> str:
+    """把没做完的原因说成人话；认不出来的，原话照给。advice 是额度用完时怎么办。"""
     said = seen["error"] or seen["tail"]
     if re.search(r"authenticat|auth login|/login|not logged in|sign in|\b401\b", said, re.I):
         return f"{NAMES[who]} 没有登录，或者登录过期了。在终端运行 {LOGIN[who]}，或者换一家，再点“接着做”。"
     if re.search(r"usage limit|quota|rate limit|resource.?exhausted|\b429\b", said, re.I):
-        return f"{NAMES[who]} 的额度用完了。换一家，或者等恢复后再点“接着做”。原话：{said[:300]}"
+        return f"{NAMES[who]} 的额度用完了。{advice}原话：{said[:300]}"
     return f"{NAMES[who]} 中途停下了" + (f"，原话：{said[:500]}" if said else "，没有说明原因。")
 
 

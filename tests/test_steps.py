@@ -196,6 +196,16 @@ def test_reviewer_out_of_quota_is_replaced(work, monkeypatch):
     assert work.asked()[-1]["who"] == "gpt"
 
 
+def test_reviewer_out_of_quota_midway_says_who_comes_next(work, monkeypatch):
+    left = lambda *ready: lambda: [{"id": x, "ready": x in ready, "text": "额度用完，14:59 恢复"} for x in models.REVIEWERS]
+    for ready, told in (("gemini",), "会由写稿的 Gemini 另开一份自己审"), (("gemini", "gpt"), "会换成 GPT 来审"):
+        ways = iter([left("claude", "gemini"), left(*ready)])  # 挑的时候 Claude 还能用，做到一半用完了
+        monkeypatch.setattr(models, "status", lambda: next(ways)())
+        with pytest.raises(ModelError, match="Claude 的额度用完了。独立判断和审稿归它做：额度用完，14:59 恢复") as stopped:
+            work("独立判断", empty=["claude"])
+        assert told in str(stopped.value) and "换一家" not in str(stopped.value)
+
+
 def test_check_records_the_answer_without_touching_old_data(work, monkeypatch):
     fetched = []
     monkeypatch.setattr(steps, "build_pack", lambda code, data: fetched.append(data))

@@ -199,3 +199,9 @@ def test_reminds_of_repeats_and_needless_digits(run):
     fine = TOML.replace('why = "便宜但看不清"', 'why = "每年 {{long|2%}}"')
     page, problems, notes = run(fine)
     assert problems == [] and any("太细，按用途取整：6.25%" in x for x in notes)
+
+
+def test_unit_written_twice_is_shown_once(run):
+    page, problems, _ = run(TOML.replace('why = "便宜但看不清"', 'why = "值{{value}}元，商标费{{fee|2亿}}元，每年{{long}}%，共{{value}}"'))
+    html = page.read_text("utf-8")
+    assert problems == [] and "值100元，商标费0.30亿元，每年6.2%，共100元" in html

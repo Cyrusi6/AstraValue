@@ -39,7 +39,14 @@ def fill(text: str, numbers: dict[str, Number]) -> str:
     unknown = sorted({m[1] for m in SLOT.finditer(text)} - set(numbers))
     if unknown:
         raise ReportError("正文引用了没有定义的数字：" + "、".join(unknown))
-    return SLOT.sub(lambda m: numbers[m[1]].text(m[2] or ""), text)
+
+    def show(m: re.Match) -> str:
+        shown, rest = numbers[m[1]].text(m[2] or ""), text[m.end():]
+        unit = re.search(r"[^\d.,]*$", shown)[0]
+        twice = next((unit[i:] for i in range(len(unit)) if rest.startswith(unit[i:])), "")  # 数字自带单位，后面又写了一遍，只留一个
+        return shown.removesuffix(twice)
+
+    return SLOT.sub(show, text)
 
 
 def draw_charts(spec: dict, numbers: dict[str, Number], pack: dict, folder: Path) -> dict[str, Path]:
