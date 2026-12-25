@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import re
+from collections import Counter
 from datetime import date
 from html import unescape
 
@@ -17,6 +18,8 @@ NUMBERS = ("value_low", "value_high", "return", "long_return", "hurdle", "buy", 
 WORDS = ("headline", "summary", "value_note", "long_note", "hurdle_note", "why", "holding", "new_money")
 INTERNAL = re.compile(r"GPT|Claude|Codex|Gemini|Opus|Sonnet|DeepSeek|Qwen|语言模型|大模型|提示词|资料包|pack\.json|\.toml|RPT_\w+|TODO|待补|\{\{|\}\}|\bNone\b|\bnan\b", re.I)
 RISK_TITLE, RISK_LIMIT, LIMIT = "风险与反证", 300, 4000
+OFTEN = 5  # 同一个数说到第几遍就提醒
+FINE = re.compile(r"\d[\d,]*\.\d\d+%|(?:\d{1,3}(?:,\d{3})+|\d{4,})\.\d+")  # 百分数两位小数，或者上千了还带小数
 # 日期、期间、页码、步骤编号这类数字不需要出处
 PLAIN = re.compile(r"(?:19|20)\d\d(?:[—-](?:19|20)\d\d)?\s*年?|\d{1,2}(?:[—-]\d{1,2})?\s*(?:月|日|个月|季度)|第\s*\d+\s*页|^#+ \d\.|^\d+\. ", re.M)
 BARE = re.compile(r"[^\s，。；：、（）|]{0,8}(?:\d[\d,.]*\s*[%\w]?|[一二三四五六七八九两]成|[两三四五六七八九十]倍|翻[一两]?番)[^\s，。；：、（）|]{0,4}")
@@ -72,13 +75,18 @@ def check(spec: dict, text: str, numbers: dict[str, Number], html: str) -> tuple
     visible = unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<style>.*?</style>", "", html)))
     problems += [f"正文混入内部信息：{word}" for word in sorted(set(INTERNAL.findall(visible)))]
 
-    said = text + "\n" + "\n".join([str(c.get(k, "")) for k in (*WORDS, "waiting")]
-                                   + [x.get("what", "") for x in c.get("scenarios", []) + c.get("watch", [])])
-    said = re.sub(r"\]\(http[^)]*\)", "", SLOT.sub("", CHART.sub(r"\1", said)))  # 网址里的数字不算
+    top = "\n".join([str(c.get(k, "")) for k in (*WORDS, "waiting")] + [x.get("what", "") for x in c.get("scenarios", []) + c.get("watch", [])])
+    said = re.sub(r"\]\(http[^)]*\)", "", SLOT.sub("", CHART.sub(r"\1", text + "\n" + top)))  # 网址里的数字不算
     said = PLAIN.sub("", said)
     for word in spec.get("plain_words", []):  # 名称里自带的数字，例如型号
         said = said.replace(word, "")
     problems += [f"没有出处的数字：{m.strip()}" for m in dict.fromkeys(BARE.findall(said))]
+
+    seen = Counter(m[1] for m in SLOT.finditer(body + str(c)))
+    if often := [f"{numbers[name].label}（{name}）{times} 遍" for name, times in seen.most_common() if times >= OFTEN]:
+        notes.append("同一个数说得太多，只留最要紧的几处：" + "、".join(often))
+    if fine := list(dict.fromkeys(FINE.findall(fill(top, numbers)))):
+        notes.append("结论里的数太细，按用途取整：" + "、".join(fine))
 
     used = {m[1] for m in SLOT.finditer(text + str(c))} | {x for x in c.values() if isinstance(x, str)}
     used |= {s[k] for s in c.get("scenarios", []) for k in ("value", "return")}

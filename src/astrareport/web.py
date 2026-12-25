@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
+import httpx
 import uvicorn
 from fastapi import Body, Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
@@ -220,6 +221,14 @@ def create_app(root: Path, live=fetch_live, jobs: Jobs | None = None, lookup=loo
     return app
 
 
+def already_open(address: str) -> bool:
+    """占着这个端口的是不是本项目的网页。"""
+    try:
+        return "<title>我的研报</title>" in httpx.get(address, timeout=5, trust_env=False).text
+    except httpx.HTTPError:
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="astrareport.web", description="打开本机网页")
@@ -229,9 +238,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     address = f"http://127.0.0.1:{args.port}"
     with socket.socket() as probe:
-        if probe.connect_ex(("127.0.0.1", args.port)) == 0:
-            print(f"{address} 已经在用，网页多半已经开着，直接打开它就行。要另开一个，用 --port 换个端口。")
-            return 1
+        used = probe.connect_ex(("127.0.0.1", args.port)) == 0
+    if used and already_open(address):
+        print(f"网页已经开着：{address}")
+        if not args.no_open:
+            webbrowser.open(address)
+        return 0
+    if used:
+        print(f"{address} 被别的程序占着，用 --port 换个端口。")
+        return 1
     print(f"网页地址：{address}　关掉这个窗口或按 Ctrl+C 就停止。")
     if not args.no_open:
         threading.Timer(1, webbrowser.open, [address]).start()

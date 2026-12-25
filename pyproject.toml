@@ -7,7 +7,7 @@ name = "astrareport"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["httpx>=0.27", "PyMuPDF>=1.24", "matplotlib>=3.9", "markdown>=3.6",
-                "fastapi>=0.110", "uvicorn>=0.29"]
+                "fastapi>=0.110", "uvicorn>=0.29", "xlrd>=2.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

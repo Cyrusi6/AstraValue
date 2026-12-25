@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
-from . import datasets, filings, formulas, market, notices, statements, subjects
+from . import benchmark, datasets, filings, formulas, market, notices, statements, subjects
 from .company import check_supported, find_company
 from .http import FetchError, Http
 from .view import render
@@ -52,6 +52,7 @@ def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http:
         "shares": ("股本结构", lambda: market.fetch_shares(http, company)),
         "history": ("历史估值", lambda: market.fetch_history(http, company)),
         "bond10": ("十年期国债收益率", lambda: market.fetch_bond(http, quote["date"])),
+        "indexes": ("大盘参照", lambda: benchmark.fetch_indexes(http, quote["date"])),
         "peers": ("同行", lambda: market.fetch_peers(http, company, quote, peers)),
         **{kind: (kind + "原文", lambda kind=kind: filings.fetch_filing(http, company, kind, folder)) for kind in filings.KINDS},
         "notices": ("近一年公告", lambda: notices.fetch_notices(http, company, folder)),
@@ -79,6 +80,7 @@ def build_pack(text: str, data_root: Path, peers: list[str] | None = None, http:
                 ("revenue", "parent_net_profit", "adjusted_profit", "operating_cash_flow", "capex")},
         "quote": quote,
         "bond10": got["bond10"],
+        "indexes": got["indexes"],
         "shares": got["shares"],
         "valuation_history": got["history"],
         "peers": got["peers"],

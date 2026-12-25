@@ -135,11 +135,11 @@ def fetch_history(http: Http, company: Company, years: int = 5) -> dict:
     last = rows[-1]["TRADE_DATE"][:10]
     recent = [r for r in rows if r["TRADE_DATE"][:10] >= f"{int(last[:4]) - 2}{last[4:]}"]
     return {"from": rows[0]["TRADE_DATE"][:10], "to": last, "days": len(rows),
-            "pe_ttm": _stats([r["PE_TTM"] for r in rows]), "pe_ttm_2y": _stats([r["PE_TTM"] for r in recent]), "pb": _stats([r["PB_MRQ"] for r in rows]),
+            "pe_ttm": stats([r["PE_TTM"] for r in rows]), "pe_ttm_2y": stats([r["PE_TTM"] for r in recent]), "pb": stats([r["PB_MRQ"] for r in rows]),
             "monthly": list(monthly.values()), "source": "东方财富 RPT_VALUEANALYSIS_DET"}
 
 
-def _stats(values: list) -> dict | None:
+def stats(values: list) -> dict | None:
     """最低、中位、最高，以及现在处在什么位置（比多少比例的交易日贵）。亏损时的负倍数不参与。"""
     good = [v for v in values if v is not None and v > 0]
     if not good or values[-1] is None or values[-1] <= 0:

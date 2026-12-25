@@ -1,5 +1,6 @@
 """网页后端：用临时文件夹里的虚构研报，看列表、现价、定稿状态、历次评级和文件读取对不对。"""
 import json
+import socket
 import subprocess
 from datetime import date
 
@@ -7,7 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from astrareport import shelf
+from astrareport import shelf, web
 from astrareport.company import Company
 from astrareport.http import FetchError, Http
 from astrareport.market import fetch_live, fetch_payouts
@@ -208,3 +209,15 @@ def test_live_price_uses_last_close_when_suspended(tmp_path):
     live = fetch_live(http, [Company("600001", "甲"), Company("600002", "乙")])
     assert live["600001"] == {"price": 11.0, "change": pytest.approx(0.1), "time": "2026-01-05 10:30"}
     assert live["600002"]["price"] == 5.0 and len(live) == 2 and fetch_live(http, []) == {}
+
+
+def test_double_click_again_just_opens_the_page(tmp_path, monkeypatch, capsys):
+    opened = []
+    monkeypatch.setattr(web.webbrowser, "open", opened.append)
+    with socket.create_server(("127.0.0.1", 0)) as busy:
+        port = busy.getsockname()[1]
+        monkeypatch.setattr(web, "already_open", lambda address: True)
+        assert web.main(["--root", str(tmp_path), "--port", str(port)]) == 0 and opened == [f"http://127.0.0.1:{port}"]
+        monkeypatch.setattr(web, "already_open", lambda address: False)  # 别的程序占着，不能把它当成研报打开
+        assert web.main(["--root", str(tmp_path), "--port", str(port)]) == 1 and len(opened) == 1
+    assert "被别的程序占着" in capsys.readouterr().out

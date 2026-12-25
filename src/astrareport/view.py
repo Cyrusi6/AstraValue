@@ -70,6 +70,10 @@ def render(pack: dict) -> str:
                    f'截至 {s["date"]}。市值统一按 A 股价格计算。</p>')
     if b := pack["bond10"]:
         out.append(f'<p class="muted">十年期国债收益率 {b["value"]:.2%}（{b["date"]}）。</p>')
+    if pack["indexes"]:
+        add("大盘参照", table(["指数", "日期", "市盈率 TTM", "近五年中位数", "比多少交易日贵", "股息率"], [
+            [name, x["date"], number(x["pe_ttm"], "倍"), number(x["pe_5y"]["median"], "倍"), number(x["pe_5y"]["percentile"], "%"),
+             number(x["dividend_yield"], "%")] for name, x in pack["indexes"].items()], 2))
     if h := pack["valuation_history"]:
         add(f"历史估值（{h['from']} 至 {h['to']}，{h['days']} 个交易日）", table(["", "现在", "最低", "中位数", "最高", "比多少交易日贵"], [
             [name, *(number(x[k], "倍") for k in ("now", "low", "median", "high")), number(x["percentile"], "%")]

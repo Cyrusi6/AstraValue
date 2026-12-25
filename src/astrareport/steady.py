@@ -1,6 +1,6 @@
 """这个判断有多牢：换一个“至少该赚多少”结论会不会变，和另一份独立判断差在哪。
 
-两张表都由程序算，排在结论后面。另一份独立判断是审稿的模型在动笔前做的，只交假设和算式，格式和 假设.toml 一样。
+这几张表都由程序算，排在结论后面。中间一张拿大盘当参照，见 benchmark.py。另一份独立判断是审稿的模型在动笔前做的，只交假设和算式，格式和 假设.toml 一样。
 """
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import re
 from html import escape
 from pathlib import Path
 
+from . import benchmark
 from .calc import Number, ReportError, load, solve
 from .check import INTERNAL, RATINGS
 from .layout import fill, price_gap
@@ -110,7 +111,8 @@ def section(spec: dict, numbers: dict[str, Number], pack: dict, second: tuple | 
              "<p>“至少该赚多少才值得买”是判断出来的，没有标准答案。它变一点，结论会变成这样：</p>",
              table(["至少该赚多少", *(short(need) + ("（本报告）" if not by else "") for by, (need, _) in zip(SHIFTS, cases))],
                    [row("今天大概值多少", lambda n: worth(c, n)), row("现价贵或便宜多少", lambda n: gap(c, n, price)),
-                    row(f"长期每年大概赚 {numbers[c['long_return']].text()}，够不够", enough)], 6)]
+                    row(f"长期每年大概赚 {numbers[c['long_return']].text()}，够不够", enough)], 6),
+             benchmark.section(pack)]
     if second:
         ends = [[n[x[key]].value for key in ("value_low", "value_high")] for x, n in ((c, numbers), second)]
         apart = ends[0][1] < ends[1][0] or ends[1][1] < ends[0][0]

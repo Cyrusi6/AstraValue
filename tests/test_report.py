@@ -187,3 +187,15 @@ def test_length_skips_tables_charts_and_appendix():
 def test_plain_numbers_need_no_source(run):
     body = BODY + "\n\n2025 年 12 月 18 日，2024—2026 年，年报第 10 页，未来 12 个月，前 3 季度。"
     assert run(body=body)[1] == []
+
+
+def test_reminds_of_repeats_and_needless_digits(run):
+    said = lambda *a: "\n".join(run(*a)[2])
+    assert "同一个数说得太多" in said() and "（value）" in said()  # 每一步都写了一遍
+    once = BODY
+    for slot in ("{{value}}", "{{fee|2亿}}", "{{price}}"):
+        once = once.replace(slot, "", 7)
+    assert "说得太多" not in said(TOML, once) and "太细" not in said()
+    fine = TOML.replace('why = "便宜但看不清"', 'why = "每年 {{long|2%}}"')
+    page, problems, notes = run(fine)
+    assert problems == [] and any("太细，按用途取整：6.25%" in x for x in notes)
