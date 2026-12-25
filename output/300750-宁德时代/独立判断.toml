@@ -1,0 +1,107 @@
+[filing.payout25]
+label = "2025 年分红占归母净利润"
+file = "公告/2026-07-25 关于 质量回报双提升 行动方案的进展公告"
+page = 2
+find = "归属于上市公司股东净 利润的50%"
+times = 0.01
+show = "0%"
+
+[web.ctax_now]
+label = "锂离子电池消费税率（2026-09-01 至 2027-08-31）"
+value = 0.02
+show = "0%"
+source = "财政部 海关总署 税务总局公告2026年第20号《关于调整部分电池消费税政策的公告》（出口不征）"
+date = "2026-07-16"
+
+[web.ctax_full]
+label = "锂离子电池消费税率（2027-09-01 起）"
+value = 0.04
+show = "0%"
+source = "财政部 海关总署 税务总局公告2026年第20号《关于调整部分电池消费税政策的公告》"
+date = "2026-07-16"
+
+[web.rebate_cut]
+label = "电池出口退税率下降（2027-01-01 起由 6% 取消）"
+value = 0.06
+show = "0%"
+source = "财政部 税务总局公告2026年第2号《关于调整光伏等产品出口退税政策的公告》"
+date = "2026-01"
+
+[assume.premium]
+label = "比国债多要求的年回报"
+value = 0.07
+show = "1%"
+why = "沪深300市盈率约13倍、股息率约3%，按股息加长期名义增长大致能赚7%左右；这家公司九成收入来自电池一种产品，正处在价格战、国内补税和海外贸易摩擦当中，技术路线也可能变，所以比大盘多要一到一个半点。它账上净现金充足、上市以来没亏过、全球份额第一，所以不比这更高。如果单位盈利像2022年那样大起大落，或者净现金变成净负债，这个溢价就该再加。"
+
+[assume.g]
+label = "长期增速"
+value = 0.02
+show = "1%"
+why = "十年国债只有1.5%左右，说明长期名义增长不高；电池需求还会增长，但每年降价、竞争者多，长期利润增速取2%，低于名义GDP。"
+
+[assume.gv]
+label = "2027 年量价带来的增长（未计新增税费）"
+value = 0.08
+show = "0%"
+why = "公司说明年需求依然可期，在建产能764GWh大部分两年内投产，销量增长一到两成可期；但三季度单季扣非利润年化约750亿，低于过去四季合计，储能低价长协集中交付，退税取消前客户提前备货也会透支明年需求，所以利润只按增长8%算，收入也按三季度年化再增8%算。"
+
+[assume.cn_export]
+label = "境外收入中从国内出口的比例"
+value = 0.85
+show = "0%"
+why = "匈牙利工厂一期刚试生产，西班牙工厂还在建，德国工厂规模小，明年境外收入大部分仍是从国内出口，要承担取消退税的成本。"
+
+[assume.pass_on]
+label = "新增税费转嫁给客户的比例"
+value = 0.4
+show = "0%"
+why = "公司说正在和客户商量分担消费税和退税的影响；它议价能力强，但车企自身利润薄，储能招标价格战激烈，转嫁一半以上很难，取四成。"
+
+[assume.g5]
+label = "2028-2031 年利润增速"
+value = 0.07
+show = "0%"
+why = "全球动力加储能电池需求每年增长一两成，但电池每年降价5%到8%，车企又在扶持第二供应商，份额难再提，利润增速取7%。"
+
+[assume.roe]
+label = "留存利润再投资的回报率"
+value = 0.18
+show = "0%"
+why = "2021到2025年净资产收益率在21%到25%之间，2026年前三季度加权17.6%（含配售H股摊薄）；海外新工厂成本更高，再投资回报取18%，由它推出每年能分给股东的比例。"
+
+[assume.payout_cut]
+label = "分红比例比 2025 年少几个点"
+value = 0.05
+show = "0%"
+why = "2025年分掉了一半利润，其中含特别分红；明年还要扩产、提前付供应商货款，并在执行200亿到400亿元回购，现金分红比例按少5个点算。已除息的中期分红不再计入。"
+
+[calc]
+need = { label = "要求的年回报", expr = "pack['bond10']['value'] + premium", show = "1%" }
+price = { label = "现价", expr = "pack['quote']['price']", show = "2元" }
+shares = { label = "总股本", expr = "pack['quote']['total_shares']", show = "股" }
+dom = { label = "境内收入占比", expr = "segment('2026-06-30', '境内') / (segment('2026-06-30', '境内') + segment('2026-06-30', '境外'))", show = "0%" }
+rev27 = { label = "2027 年收入", expr = "quarter(2026, 3, 'revenue') * 4 * (1 + gv)", show = "0亿" }
+ctax27 = { label = "2027 年平均消费税率", expr = "(ctax_now * 8 + ctax_full * 4) / 12", show = "2%" }
+tax_rate = { label = "所得税实际税率", expr = "ytd(2026, 3, 'income_tax') / ytd(2026, 3, 'pretax_profit')", show = "1%" }
+hit = { label = "2027 年新增税费吃掉的净利润", expr = "rev27 * (dom * ctax27 + (1 - dom) * cn_export * rebate_cut) * (1 - pass_on) * (1 - tax_rate)", show = "0亿" }
+base = { label = "过去四季扣非归母净利润", expr = "pack['ttm']['adjusted_profit']", show = "0亿" }
+e27 = { label = "2027 年扣非归母净利润", expr = "base * (1 + gv) - hit", show = "0亿" }
+eps27 = { label = "2027 年每股扣非收益", expr = "e27 / shares", show = "2元" }
+p1 = { label = "增长期可分配比例", expr = "1 - g5 / roe", show = "0%" }
+p2 = { label = "稳定期可分配比例", expr = "1 - g / roe", show = "0%" }
+mid = { label = "合理价值中枢", expr = "present_value([eps27 * (1 + g5) ** t * p1 for t in range(5)] + [eps27 * (1 + g5) ** 4 * (1 + g) * p2], need, g)", show = "0元" }
+low = { label = "合理价值下限", expr = "present_value([eps27 * (1 + g5) ** t * p1 for t in range(5)] + [eps27 * (1 + g5) ** 4 * (1 + g) * p2], need + 0.005, g)", show = "0元" }
+high = { label = "合理价值上限", expr = "present_value([eps27 * (1 + g5) ** t * p1 for t in range(5)] + [eps27 * (1 + g5) ** 4 * (1 + g) * p2], need - 0.005, g)", show = "0元" }
+gap = { label = "现价相对价值中枢", expr = "price / mid - 1", show = "+0%" }
+div = { label = "未来一年每股分红", expr = "pack['ttm']['parent_net_profit'] / shares * (payout25 - payout_cut)", show = "2元" }
+year = { label = "未来一年回报（一年后按价值下限）", expr = "expected_return(price, low * (1 + need) - div, div)", show = "+1%" }
+long = { label = "长期年回报", expr = "implied_return(price, lambda r: present_value([eps27 * (1 + g5) ** t * p1 for t in range(5)] + [eps27 * (1 + g5) ** 4 * (1 + g) * p2], r, g), g)", show = "1%" }
+
+[conclusion]
+rating = "偏多"
+hurdle = "need"
+value_low = "low"
+value_high = "high"
+return = "year"
+long_return = "long"
+why = "按偏保守的算法（只算扣非利润，明年新增的消费税和出口退税只转嫁四成，账上净现金不另加），每股值{{low}}到{{high}}元，现价{{price}}元低于下限。按现价一直拿着，每年约赚{{long}}，高于要求的{{need}}；未来一年含分红约赚{{year}}。最大的风险是明年单位盈利继续下滑：新增税费要是一点都转嫁不出去，价值就和现价差不多。"
